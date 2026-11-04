@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HealthStatus } from "./HealthStatus";
@@ -13,7 +13,6 @@ function renderStatus() {
 
 describe("HealthStatus", () => {
   afterEach(() => {
-    cleanup();
     vi.unstubAllGlobals();
   });
 

@@ -9,7 +9,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": {
+      // A leading "^" makes Vite treat the key as a RegExp: match /api and
+      // /api/..., but not /apifoo.
+      "^/api(/|$)": {
         target: process.env.API_PROXY_TARGET ?? "http://localhost:8000",
         configure: (proxy) => proxy.on("error", answerBadGateway),
       },
