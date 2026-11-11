@@ -1,0 +1,62 @@
+import type { components } from "./schema";
+
+type ValidationErrorItem = components["schemas"]["ValidationErrorItem"];
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly title?: string;
+  readonly detail?: string;
+  readonly errors?: ValidationErrorItem[];
+
+  constructor(
+    status: number,
+    problem?: {
+      title?: string;
+      detail?: string;
+      errors?: ValidationErrorItem[];
+    },
+  ) {
+    super(problem?.title ?? `HTTP ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.title = problem?.title;
+    this.detail = problem?.detail;
+    this.errors = problem?.errors;
+  }
+}
+
+function isProblemDetails(body: unknown): body is {
+  status: number;
+  title: string;
+  detail?: string;
+  errors?: ValidationErrorItem[];
+} {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    typeof (body as { status?: unknown }).status === "number" &&
+    typeof (body as { title?: unknown }).title === "string"
+  );
+}
+
+export function toApiError(response: Response, body: unknown): ApiError {
+  if (!isProblemDetails(body)) {
+    return new ApiError(response.status);
+  }
+  return new ApiError(response.status, {
+    title: body.title,
+    detail: body.detail,
+    errors: body.errors,
+  });
+}
+
+export function unwrap<T>(result: {
+  data?: T;
+  error?: unknown;
+  response: Response;
+}): T {
+  if (result.response.ok) {
+    return result.data as T;
+  }
+  throw toApiError(result.response, result.error);
+}
