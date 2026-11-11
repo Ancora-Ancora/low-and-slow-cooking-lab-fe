@@ -5,16 +5,17 @@ Rationale: ADR-0002 (stack) and ADR-0003 (be serves everything under `/api`, fe 
 
 ## Stack
 
-React 19, Vite, TypeScript, Vitest + Testing Library (jsdom), ESLint (flat config, `eslint-config-prettier` last), Prettier (defaults). Package manager: pnpm.
+React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fetch, Vitest + Testing Library (jsdom), ESLint (flat config, `eslint-config-prettier` last), Prettier (defaults). Package manager: pnpm.
 
 **pnpm is pinned to 10** (`"packageManager": "pnpm@10.34.9"`). Corepack's default pnpm 12 does not run on Node 22.22. Do not upgrade it. Node is `>=22 <23` (`.nvmrc`).
 
 ## Layout
 
-- `src/app/` the shell: `main.tsx` (entry), `App.tsx` (composes features), `index.css`.
-- `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/`, `components/`, `routes.tsx`.
+- `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`), `RootLayout.tsx`, `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`), `index.css`.
+- `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/`, `routes.tsx`.
 - `src/shared/` cross-feature code: `api/` (typed client, errors), `ui/` (generic components).
 - Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
+- `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
 - Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
@@ -43,5 +44,9 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - Tests are co-located with the code as `*.test.ts(x)`.
 - Tests stub `fetch` with `vi.stubGlobal("fetch", ...)` and restore it with `vi.unstubAllGlobals()` in `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
-- Feature API modules (`features/<x>/api.ts`) return a discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`) and never reject: network failures and `502`/`503`/`504` become `unreachable`.
+- Only `features/health/api.ts` (service health) keeps a never-reject discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`): network failures and `502`/`503`/`504` become `unreachable`. Every other feature calls `unwrap` in its TanStack `queryFn` and surfaces `ApiError` (`shared/api/errors.ts`).
+- A feature registers its pages by exporting `<x>Routes: RouteObject[]` from `routes.tsx` and adding it to `appRoutes([...])` in `app/router.tsx`. `routes.tsx` exports no components (react-refresh).
+- A query whose `ApiError` must reach `RouteError` sets `throwOnError`.
+- Tests render with `renderWithProviders` (`src/test/render.tsx`); route tests use `createMemoryRouter` with `RouterProvider`.
+- `shared/api/client.ts` reads `location.origin` at import, so node-environment tests must not import it.
 - TypeScript strict mode comes from the TS 6 default; do not add `"strict"` options back to the tsconfigs.
