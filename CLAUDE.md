@@ -34,7 +34,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - `pnpm lint`
 - `pnpm format` / `pnpm format:check`
 - `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`
-- `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`)
+- `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`); exit 0 when current, exit 2 with `cannot read API schema from <source>: <message>` when the source cannot be loaded
 - `pnpm build` type-check (`tsc -b`) and production build
 
 ## Conventions
