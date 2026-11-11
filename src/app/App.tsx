@@ -1,4 +1,4 @@
-import { HealthStatus } from "./components/HealthStatus";
+import { HealthStatus } from "../features/health/components/HealthStatus";
 
 export function App() {
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { checkHealth, type HealthResult } from "../api/health";
+import { checkHealth, type HealthResult } from "../api";
 
 type State = { kind: "checking" } | HealthResult;
 

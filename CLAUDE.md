@@ -1,7 +1,7 @@
 # low-and-slow-cooking-lab-fe
 
-React + Vite + TypeScript single-page app. It talks to the FastAPI backend (be) only through relative `/api/...` URLs.
-Rationale: ADR-0002 (stack) and ADR-0003 (be serves everything under `/api`, fe uses relative URLs, no CORS) in the orchestrator repo `low-and-slow-cooking-lab`, `docs/adr/`.
+React + Vite + TypeScript single-page app. It talks to the FastAPI backend (be) only through same-origin `/api/...` URLs.
+Rationale: ADR-0002 (stack) and ADR-0003 (be serves everything under `/api`, fe uses same-origin URLs, no CORS) in the orchestrator repo `low-and-slow-cooking-lab`, `docs/adr/`.
 
 ## Stack
 
@@ -11,8 +11,10 @@ React 19, Vite, TypeScript, Vitest + Testing Library (jsdom), ESLint (flat confi
 
 ## Layout
 
-- `src/api/` fetch modules, one per backend resource; they call relative `/api/...` URLs only.
-- `src/components/` React components.
+- `src/app/` the shell: `main.tsx` (entry), `App.tsx` (composes features), `index.css`.
+- `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/`, `components/`, `routes.tsx`.
+- `src/shared/` cross-feature code: `api/` (typed client, errors), `ui/` (generic components).
+- Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
 - Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
@@ -27,7 +29,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 
 - `pnpm install`
 - `pnpm dev` dev server on port 5173
-- `pnpm test` Vitest, single run; one file or folder: `pnpm test src/api`
+- `pnpm test` Vitest, single run; one file or folder: `pnpm test src/features/health`
 - `pnpm preview` serve the production build (no `/api` proxy)
 - `pnpm lint`
 - `pnpm format` / `pnpm format:check`
@@ -38,5 +40,5 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - Tests are co-located with the code as `*.test.ts(x)`.
 - Tests stub `fetch` with `vi.stubGlobal("fetch", ...)` and restore it with `vi.unstubAllGlobals()` in `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
-- API modules in `src/api/` return a discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`) and never reject: network failures and `502`/`503`/`504` become `unreachable`.
+- Feature API modules (`features/<x>/api.ts`) return a discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`) and never reject: network failures and `502`/`503`/`504` become `unreachable`.
 - TypeScript strict mode comes from the TS 6 default; do not add `"strict"` options back to the tsconfigs.
