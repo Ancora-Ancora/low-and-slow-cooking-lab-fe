@@ -33,10 +33,13 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - `pnpm preview` serve the production build (no `/api` proxy)
 - `pnpm lint`
 - `pnpm format` / `pnpm format:check`
+- `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`
+- `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`)
 - `pnpm build` type-check (`tsc -b`) and production build
 
 ## Conventions
 
+- Never edit `src/shared/api/schema.d.ts` (generated, ignored by ESLint and Prettier); `src/shared/api/client.ts` exports the typed `api` client (`openapi-fetch`).
 - Tests are co-located with the code as `*.test.ts(x)`.
 - Tests stub `fetch` with `vi.stubGlobal("fetch", ...)` and restore it with `vi.unstubAllGlobals()` in `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.

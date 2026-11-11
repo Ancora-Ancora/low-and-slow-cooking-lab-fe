@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import prettier from "eslint-config-prettier";
 
 export default defineConfig([
-  globalIgnores(["dist"]),
+  globalIgnores(["dist", "src/shared/api/schema.d.ts"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
