@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkHealth } from "./health";
+import { checkHealth } from "./api";
 
 function stubFetch(response: Response) {
   const fetchMock = vi.fn().mockResolvedValue(response);
@@ -17,9 +17,9 @@ describe("checkHealth", () => {
       new Response('{"status":"ok"}', { status: 200 }),
     );
     await expect(checkHealth()).resolves.toEqual({ kind: "up" });
-    expect(fetchMock).toHaveBeenCalledWith("/api/health", {
-      headers: { Accept: "application/json" },
-    });
+    const request = fetchMock.mock.calls[0][0] as Request;
+    expect(new URL(request.url).pathname).toBe("/api/health");
+    expect(request.headers.get("Accept")).toBe("application/json");
   });
 
   it.each([500, 404])(

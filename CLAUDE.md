@@ -1,18 +1,21 @@
 # low-and-slow-cooking-lab-fe
 
-React + Vite + TypeScript single-page app. It talks to the FastAPI backend (be) only through relative `/api/...` URLs.
-Rationale: ADR-0002 (stack) and ADR-0003 (be serves everything under `/api`, fe uses relative URLs, no CORS) in the orchestrator repo `low-and-slow-cooking-lab`, `docs/adr/`.
+React + Vite + TypeScript single-page app. It talks to the FastAPI backend (be) only through same-origin `/api/...` URLs.
+Rationale: ADR-0002 (stack) and ADR-0003 (be serves everything under `/api`, fe uses same-origin URLs, no CORS) in the orchestrator repo `low-and-slow-cooking-lab`, `docs/adr/`.
 
 ## Stack
 
-React 19, Vite, TypeScript, Vitest + Testing Library (jsdom), ESLint (flat config, `eslint-config-prettier` last), Prettier (defaults). Package manager: pnpm.
+React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fetch, Vitest + Testing Library (jsdom), ESLint (flat config, `eslint-config-prettier` last), Prettier (defaults). Package manager: pnpm.
 
 **pnpm is pinned to 10** (`"packageManager": "pnpm@10.34.9"`). Corepack's default pnpm 12 does not run on Node 22.22. Do not upgrade it. Node is `>=22 <23` (`.nvmrc`).
 
 ## Layout
 
-- `src/api/` fetch modules, one per backend resource; they call relative `/api/...` URLs only.
-- `src/components/` React components.
+- `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`), `RootLayout.tsx`, `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`), `index.css`.
+- `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/`, `routes.tsx`.
+- `src/shared/` cross-feature code: `api/` (typed client, errors), `ui/` (generic components).
+- Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
+- `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
 - Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
@@ -27,16 +30,23 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 
 - `pnpm install`
 - `pnpm dev` dev server on port 5173
-- `pnpm test` Vitest, single run; one file or folder: `pnpm test src/api`
+- `pnpm test` Vitest, single run; one file or folder: `pnpm test src/features/health`
 - `pnpm preview` serve the production build (no `/api` proxy)
 - `pnpm lint`
 - `pnpm format` / `pnpm format:check`
+- `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`
+- `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`); exit 0 when current, exit 2 with `cannot read API schema from <source>: <message>` when the source cannot be loaded
 - `pnpm build` type-check (`tsc -b`) and production build
 
 ## Conventions
 
+- Never edit `src/shared/api/schema.d.ts` (generated, ignored by ESLint and Prettier); `src/shared/api/client.ts` exports the typed `api` client (`openapi-fetch`).
 - Tests are co-located with the code as `*.test.ts(x)`.
 - Tests stub `fetch` with `vi.stubGlobal("fetch", ...)` and restore it with `vi.unstubAllGlobals()` in `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
-- API modules in `src/api/` return a discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`) and never reject: network failures and `502`/`503`/`504` become `unreachable`.
+- Only `features/health/api.ts` (service health) keeps a never-reject discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`): network failures and `502`/`503`/`504` become `unreachable`. Every other feature calls `unwrap` in its TanStack `queryFn` and surfaces `ApiError` (`shared/api/errors.ts`).
+- A feature registers its pages by exporting `<x>Routes: RouteObject[]` from `routes.tsx` and adding it to `appRoutes([...])` in `app/router.tsx`. `routes.tsx` exports no components (react-refresh).
+- A query whose `ApiError` must reach `RouteError` sets `throwOnError`.
+- Tests render with `renderWithProviders` (`src/test/render.tsx`); route tests use `createMemoryRouter` with `RouterProvider`.
+- `shared/api/client.ts` reads `location.origin` at import, so node-environment tests must not import it.
 - TypeScript strict mode comes from the TS 6 default; do not add `"strict"` options back to the tsconfigs.

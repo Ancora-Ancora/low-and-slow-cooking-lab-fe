@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "./client";
+import { ApiError, toApiError, unwrap } from "./errors";
+
+describe("toApiError", () => {
+  it("fills the Problem Details fields from a Problem Details body", () => {
+    const response = new Response(null, { status: 404 });
+    const error = toApiError(response, {
+      type: "about:blank",
+      title: "Not Found",
+      status: 404,
+      detail: "Recipe 42 not found",
+      errors: [
+        { loc: ["body", "name"], msg: "Field required", type: "missing" },
+      ],
+    });
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe("ApiError");
+    expect(error.status).toBe(404);
+    expect(error.title).toBe("Not Found");
+    expect(error.detail).toBe("Recipe 42 not found");
+    expect(error.errors).toEqual([
+      { loc: ["body", "name"], msg: "Field required", type: "missing" },
+    ]);
+    expect(error.message).toBe("Not Found");
+  });
+
+  it.each(["boom", { detail: "x" }, null])(
+    "keeps only the status for a non-Problem-Details body %j",
+    (body) => {
+      const error = toApiError(new Response(null, { status: 500 }), body);
+
+      expect(error.status).toBe(500);
+      expect(error.title).toBeUndefined();
+      expect(error.detail).toBeUndefined();
+      expect(error.errors).toBeUndefined();
+      expect(error.message).toBe("HTTP 500");
+    },
+  );
+});
+
+describe("unwrap", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns data for a successful response", () => {
+    const result = {
+      data: { status: "ok" },
+      response: new Response(null, { status: 200 }),
+    };
+
+    expect(unwrap(result)).toEqual({ status: "ok" });
+  });
+
+  it("throws ApiError for a failed response", () => {
+    const result = {
+      error: { type: "about:blank", title: "Not Found", status: 404 },
+      response: new Response(null, { status: 404 }),
+    };
+
+    expect(() => unwrap(result)).toThrow(ApiError);
+    expect(() => unwrap(result)).toThrow(
+      expect.objectContaining({ status: 404, title: "Not Found" }),
+    );
+  });
+
+  it("lets a network failure reject with the original TypeError", async () => {
+    const failure = new TypeError("Failed to fetch");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(failure));
+
+    const promise = api.GET("/api/health").then(unwrap);
+
+    await expect(promise).rejects.toBe(failure);
+    await expect(promise).rejects.not.toBeInstanceOf(ApiError);
+  });
+});
