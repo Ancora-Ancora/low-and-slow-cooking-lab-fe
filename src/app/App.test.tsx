@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../test/render";
 import { App } from "./App";
 
 describe("App", () => {
@@ -12,7 +13,7 @@ describe("App", () => {
       "fetch",
       vi.fn(() => new Promise(() => {})),
     );
-    render(<App />);
+    renderWithProviders(<App />);
     expect(
       screen.getByRole("heading", { name: "Low & Slow Cooking Lab" }),
     ).toBeInTheDocument();

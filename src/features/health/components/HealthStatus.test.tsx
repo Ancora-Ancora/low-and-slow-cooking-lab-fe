@@ -1,14 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { StrictMode } from "react";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../../../test/render";
 import { HealthStatus } from "./HealthStatus";
 
 function renderStatus() {
-  render(
-    <StrictMode>
-      <HealthStatus />
-    </StrictMode>,
-  );
+  renderWithProviders(<HealthStatus />);
 }
 
 describe("HealthStatus", () => {
