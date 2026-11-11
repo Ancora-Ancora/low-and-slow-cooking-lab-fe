@@ -57,6 +57,9 @@ describe("router", () => {
       screen.getByRole("heading", { name: "Low & Slow Cooking Lab" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to the status page" }),
+    ).toHaveAttribute("href", "/");
   });
 
   it("shows the status and title of a thrown ApiError", () => {
@@ -66,6 +69,12 @@ describe("router", () => {
       appRoutes([{ path: "boom", element: <ThrowsApiError /> }]),
     );
     expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Low & Slow Cooking Lab" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("404 Not Found")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to the status page" }),
+    ).toHaveAttribute("href", "/");
   });
 });

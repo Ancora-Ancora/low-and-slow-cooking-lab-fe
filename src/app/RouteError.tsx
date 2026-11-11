@@ -1,4 +1,4 @@
-import { useRouteError } from "react-router";
+import { Link, useRouteError } from "react-router";
 import { ApiError } from "../shared/api/errors";
 
 export function RouteError() {
@@ -9,6 +9,7 @@ export function RouteError() {
       {error instanceof ApiError && (
         <p>{[error.status, error.title].filter(Boolean).join(" ")}</p>
       )}
+      <Link to="/">Back to the status page</Link>
     </>
   );
 }
