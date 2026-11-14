@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { stubFetch } from "../../../test/fetch";
+import { act, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubFetch, stubFetchHanging } from "../../../test/fetch";
 import { renderWithProviders } from "../../../test/render";
+import { HEALTH_TIMEOUT_MS } from "../api";
 import { HealthStatus } from "./HealthStatus";
 
 function renderStatus() {
@@ -9,6 +10,8 @@ function renderStatus() {
 }
 
 describe("HealthStatus", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("shows the checking state while the request is pending", () => {
     vi.stubGlobal(
       "fetch",
@@ -53,6 +56,20 @@ describe("HealthStatus", () => {
     expect(
       await screen.findByText("Backend is unreachable"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /^Backend is unreachable$/,
+    );
+  });
+
+  it("keeps checking until the timeout, then shows unreachable", async () => {
+    vi.useFakeTimers();
+    stubFetchHanging();
+    renderStatus();
+    await act(() => vi.advanceTimersByTimeAsync(HEALTH_TIMEOUT_MS - 1));
+    expect(screen.getByRole("status")).toHaveTextContent(/^Checking backend…$/);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    // TanStack Query notifies observers through a zero-delay timer; let it fire
+    await act(() => vi.advanceTimersByTimeAsync(1));
     expect(screen.getByRole("status")).toHaveTextContent(
       /^Backend is unreachable$/,
     );
