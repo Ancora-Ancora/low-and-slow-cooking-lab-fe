@@ -1,6 +1,7 @@
 import type { components } from "./schema";
 
 type ValidationErrorItem = components["schemas"]["ValidationErrorItem"];
+type ProblemDetails = components["schemas"]["ProblemDetails"];
 
 export class ApiError extends Error {
   readonly status: number;
@@ -25,12 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-function isProblemDetails(body: unknown): body is {
-  status: number;
-  title: string;
-  detail?: string;
-  errors?: ValidationErrorItem[];
-} {
+function isProblemDetails(body: unknown): body is ProblemDetails {
   return (
     typeof body === "object" &&
     body !== null &&
@@ -45,8 +41,8 @@ export function toApiError(response: Response, body: unknown): ApiError {
   }
   return new ApiError(response.status, {
     title: body.title,
-    detail: body.detail,
-    errors: body.errors,
+    detail: body.detail ?? undefined,
+    errors: body.errors ?? undefined,
   });
 }
 
