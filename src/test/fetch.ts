@@ -16,7 +16,7 @@ export function stubFetchHanging() {
     (request: Request) =>
       new Promise<Response>((_resolve, reject) => {
         request.signal.addEventListener("abort", () =>
-          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the reason is a DOMException, not an Error subclass in every runtime
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- signal.reason is typed `any`; it is the abort reason, which real fetch rejects with
           reject(request.signal.reason),
         );
       }),
