@@ -18,7 +18,7 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
-- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
+- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
 
 ## Dev proxy
 
@@ -32,7 +32,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - `pnpm dev` dev server on port 5173
 - `pnpm test` Vitest, single run; one file or folder: `pnpm test src/features/health`
 - `pnpm preview` serve the production build (no `/api` proxy)
-- `pnpm lint`
+- `pnpm lint` ESLint: type-aware `recommendedTypeChecked` on TS files (via `projectService`); root config files and `scripts/` get Node globals; `eslint-config.test.ts` pins this
 - `pnpm format` / `pnpm format:check`
 - `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`
 - `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`); exit 0 when current, exit 2 with `cannot read API schema from <source>: <message>` when the source cannot be loaded
