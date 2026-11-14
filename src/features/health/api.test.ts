@@ -1,17 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { stubFetch } from "../../test/fetch";
 import { checkHealth } from "./api";
 
-function stubFetch(response: Response) {
-  const fetchMock = vi.fn().mockResolvedValue(response);
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
 describe("checkHealth", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it("returns up for 200 with status ok", async () => {
     const fetchMock = stubFetch(
       new Response('{"status":"ok"}', { status: 200 }),
@@ -22,7 +13,7 @@ describe("checkHealth", () => {
     expect(request.headers.get("Accept")).toBe("application/json");
   });
 
-  it.each([500, 404])(
+  it.each([404, 500, 501, 505])(
     "returns an error with the status for %i",
     async (status) => {
       stubFetch(new Response("", { status }));
@@ -44,6 +35,14 @@ describe("checkHealth", () => {
       vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
     );
     await expect(checkHealth()).resolves.toEqual({ kind: "unreachable" });
+  });
+
+  it("returns Unexpected response for 204 No Content", async () => {
+    stubFetch(new Response(null, { status: 204 }));
+    await expect(checkHealth()).resolves.toEqual({
+      kind: "error",
+      detail: "Unexpected response",
+    });
   });
 
   it.each(['{"status":"down"}', "null", "[]", "{}", "<html>"])(
