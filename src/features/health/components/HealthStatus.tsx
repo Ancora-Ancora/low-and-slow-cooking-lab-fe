@@ -1,7 +1,7 @@
 import type { HealthResult } from "../api";
 import { useHealth } from "../hooks/useHealth";
 
-function describe(result: HealthResult): string {
+function describeHealth(result: HealthResult): string {
   switch (result.kind) {
     case "up":
       return "Backend is up";
@@ -15,6 +15,8 @@ function describe(result: HealthResult): string {
 export function HealthStatus() {
   const { data, isPending } = useHealth();
   return (
-    <p role="status">{isPending ? "Checking backend…" : describe(data!)}</p>
+    <p role="status">
+      {isPending ? "Checking backend…" : describeHealth(data!)}
+    </p>
   );
 }

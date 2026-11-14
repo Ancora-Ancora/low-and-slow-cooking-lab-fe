@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api } from "./client";
 import { ApiError, toApiError, unwrap } from "./errors";
 
@@ -56,10 +56,6 @@ describe("toApiError", () => {
 });
 
 describe("unwrap", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it("returns data for a successful response", () => {
     const result = {
       data: { status: "ok" },
