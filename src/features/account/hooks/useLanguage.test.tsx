@@ -1,9 +1,12 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
+import { AppProviders } from "../../../app/providers";
+import { createQueryClient } from "../../../app/queryClient";
+import { render } from "@testing-library/react";
 import { renderWithProviders } from "../../../test/render";
 
 function stubApi(
@@ -84,6 +87,54 @@ describe("useLanguage", () => {
       expect(screen.getByText("Hello, Matteo!")).toBeInTheDocument();
     });
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("test a refetch during a slow save does not revert the choice", async () => {
+    initI18n("en");
+    let finishPatch: () => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: Request) => {
+        if (new URL(request.url).pathname !== "/api/me") {
+          return new Promise<Response>(() => {});
+        }
+        if (request.method === "PATCH") {
+          return new Promise<Response>((resolve) => {
+            finishPatch = () => {
+              resolve(
+                Response.json({ display_name: "Matteo", language: "it" }),
+              );
+            };
+          });
+        }
+        return Promise.resolve(
+          Response.json({ display_name: "Matteo", language: "en" }),
+        );
+      }),
+    );
+    const client = createQueryClient();
+    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    render(
+      <AppProviders client={client}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+    await screen.findByText("Hello, Matteo!");
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Language" }),
+      "Italiano",
+    );
+    expect(await screen.findByText("Ciao, Matteo!")).toBeInTheDocument();
+    await act(() => client.invalidateQueries({ queryKey: ["me"] }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText("Ciao, Matteo!")).toBeInTheDocument();
+    await act(async () => {
+      finishPatch();
+      await Promise.resolve();
+    });
+    expect(await screen.findByText("Ciao, Matteo!")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("it");
   });
 
   it("test the choice is cleared once me has a language", async () => {

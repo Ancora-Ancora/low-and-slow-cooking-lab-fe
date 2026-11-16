@@ -5,7 +5,7 @@ import {
   useLanguageSwitch,
   type Language,
 } from "../../../shared/i18n";
-import { setLanguage } from "../api";
+import { setLanguage, type Me } from "../api";
 import { ME_QUERY_KEY, useMe } from "./useMe";
 
 /**
@@ -17,7 +17,7 @@ export function useLanguage(): {
   change: (next: Language) => void;
 } {
   const { language, switchTo } = useLanguageSwitch();
-  const { data: me, dataUpdatedAt } = useMe();
+  const { data: me } = useMe();
   const client = useQueryClient();
   const switchRef = useRef(switchTo);
   useEffect(() => {
@@ -29,15 +29,19 @@ export function useLanguage(): {
     onSuccess: (updated) => {
       client.setQueryData(ME_QUERY_KEY, updated);
     },
-    // Re-read the saved language; the effect below applies it again.
-    onError: () => client.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+    // The save failed: re-read the saved language and show it again.
+    onError: async () => {
+      await client.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      const current = client.getQueryData<Me | null>(ME_QUERY_KEY);
+      if (current?.language) switchRef.current(current.language);
+    },
   });
 
   useEffect(() => {
     if (!saved) return;
     switchRef.current(saved);
     clearLanguageChoice();
-  }, [saved, dataUpdatedAt]);
+  }, [saved]);
 
   return {
     language,
