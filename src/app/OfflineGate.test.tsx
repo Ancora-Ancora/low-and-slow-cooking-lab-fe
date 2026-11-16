@@ -10,7 +10,7 @@ function setOnline(value: boolean) {
 }
 
 const me = () =>
-  new Response(JSON.stringify({ id: 1, name: "Ada", language: "en" }), {
+  new Response(JSON.stringify({ display_name: "Ada", language: "en" }), {
     status: 200,
     headers: { "content-type": "application/json" },
   });

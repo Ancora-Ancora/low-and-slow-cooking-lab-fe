@@ -57,6 +57,7 @@ describe("AccountMenu", () => {
     await screen.findByText("Hello, Matteo!");
     const button = screen.getByRole("button", { name: "Account" });
     expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).not.toHaveAttribute("aria-controls");
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Matteo", { selector: "p" })).toBeInTheDocument();

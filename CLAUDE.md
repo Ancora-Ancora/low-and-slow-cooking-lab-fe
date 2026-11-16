@@ -33,7 +33,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - `pnpm install`
 - `pnpm dev` dev server on port 5173
 - `pnpm test` Vitest, single run; one file or folder: `pnpm test src/features/health`
-- `pnpm preview` serve the production build (no `/api` proxy)
+- `pnpm preview` serve the production build; `vite preview` falls back to `server.proxy`, so it proxies `/api` like dev, and the be's `PUBLIC_ORIGIN` must then be `http://localhost:4173` for state-changing requests
 - `pnpm lint` ESLint: type-aware `recommendedTypeChecked` on TS files (via `projectService`); root config files and `scripts/` get Node globals; `eslint-config.test.ts` pins this
 - `pnpm format` / `pnpm format:check`
 - `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`

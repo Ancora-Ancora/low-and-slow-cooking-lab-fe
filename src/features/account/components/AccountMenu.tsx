@@ -23,7 +23,7 @@ export function AccountMenu() {
         type="button"
         className={styles.button}
         aria-expanded={open}
-        aria-controls={popoverId}
+        aria-controls={open ? popoverId : undefined}
         aria-label={t("account.menu")}
         onClick={() => {
           setOpen(!open);
