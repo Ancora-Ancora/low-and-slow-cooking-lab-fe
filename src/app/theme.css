@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light dark;
+
+  /* Raw ember palette */
+  --charcoal-900: #1c1917;
+  --charcoal-800: #292524;
+  --charcoal-600: #57534e;
+  --charcoal-400: #a8a29e;
+  --cream-50: #fdf8f0;
+  --cream-100: #f5ecdc;
+  --cream-300: #e7dcc8;
+  --flame-500: #f97316;
+  --flame-600: #ea580c;
+  --ember-700: #991b1b;
+
+  /* Semantic tokens (light) */
+  --color-bg: var(--cream-50);
+  --color-surface: var(--cream-100);
+  --color-text: var(--charcoal-900);
+  --color-muted: var(--charcoal-600);
+  --color-accent: var(--flame-600);
+  --color-accent-contrast: var(--charcoal-900);
+  --color-border: var(--cream-300);
+  --color-focus: var(--ember-700);
+
+  --touch-target: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: var(--charcoal-900);
+    --color-surface: var(--charcoal-800);
+    --color-text: var(--cream-50);
+    --color-muted: var(--charcoal-400);
+    --color-accent: var(--flame-500);
+    --color-accent-contrast: var(--charcoal-900);
+    --color-border: var(--charcoal-600);
+    --color-focus: var(--flame-500);
+  }
+}

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import "./theme.css";
 import "./index.css";
 import { AppProviders } from "./providers";
 import { routes } from "./router";
