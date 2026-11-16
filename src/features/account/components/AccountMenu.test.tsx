@@ -9,9 +9,17 @@ import { renderWithProviders } from "../../../test/render";
 
 vi.mock("../../../shared/navigation", () => ({ navigateTo: vi.fn() }));
 
-function stubApi(signedIn: boolean) {
+function stubApi(signedIn: boolean, logoutStatus = 200) {
   const fetchMock = vi.fn((request: Request) => {
     const { pathname } = new URL(request.url);
+    if (pathname === "/api/auth/logout" && logoutStatus !== 200) {
+      return Promise.resolve(
+        Response.json(
+          { type: "about:blank", title: "Internal Server Error", status: 500 },
+          { status: logoutStatus },
+        ),
+      );
+    }
     if (pathname === "/api/auth/logout") {
       return Promise.resolve(Response.json({ redirect_to: "/welcome" }));
     }
@@ -67,5 +75,19 @@ describe("AccountMenu", () => {
     renderAt("/welcome");
     await screen.findByRole("link", { name: "Sign in / Sign up" });
     expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+  });
+
+  it("test sign out failure", async () => {
+    stubApi(true, 500);
+    renderAt("/");
+    await screen.findByText("Hello, Matteo!");
+    const button = screen.getByRole("button", { name: "Account" });
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sign-out did not succeed. Please try again.",
+    );
+    expect(navigateTo).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute("aria-expanded", "true");
   });
 });

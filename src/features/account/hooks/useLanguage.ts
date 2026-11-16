@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import {
   clearLanguageChoice,
@@ -17,28 +17,34 @@ export function useLanguage(): {
   change: (next: Language) => void;
 } {
   const { language, switchTo } = useLanguageSwitch();
-  const { data: me } = useMe();
+  const { data: me, dataUpdatedAt } = useMe();
   const client = useQueryClient();
   const switchRef = useRef(switchTo);
   useEffect(() => {
     switchRef.current = switchTo;
   });
   const saved = me?.language ?? null;
+  const save = useMutation({
+    mutationFn: setLanguage,
+    onSuccess: (updated) => {
+      client.setQueryData(ME_QUERY_KEY, updated);
+    },
+    // Re-read the saved language; the effect below applies it again.
+    onError: () => client.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+  });
 
   useEffect(() => {
     if (!saved) return;
     switchRef.current(saved);
     clearLanguageChoice();
-  }, [saved]);
+  }, [saved, dataUpdatedAt]);
 
   return {
     language,
     change(next) {
       switchTo(next);
       if (!me) return;
-      void setLanguage(next).then((updated) => {
-        client.setQueryData(ME_QUERY_KEY, updated);
-      });
+      save.mutate(next);
     },
   };
 }

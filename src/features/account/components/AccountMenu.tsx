@@ -12,6 +12,7 @@ export function AccountMenu() {
   const { data: me } = useMe();
   const { language, change } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
   const popoverId = useId();
 
   if (!me) return null;
@@ -37,13 +38,20 @@ export function AccountMenu() {
           <button
             type="button"
             onClick={() => {
-              void logout().then(({ redirect_to }) => {
-                navigateTo(redirect_to);
-              });
+              setFailed(false);
+              logout().then(
+                ({ redirect_to }) => {
+                  navigateTo(redirect_to);
+                },
+                () => {
+                  setFailed(true);
+                },
+              );
             }}
           >
             {t("account.signOut")}
           </button>
+          {failed && <p role="alert">{t("account.signOutFailed")}</p>}
         </div>
       )}
     </div>

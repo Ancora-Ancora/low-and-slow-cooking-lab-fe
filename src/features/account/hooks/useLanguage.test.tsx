@@ -6,10 +6,25 @@ import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { renderWithProviders } from "../../../test/render";
 
-function stubApi(me: { display_name: string; language: "it" | "en" | null }) {
+function stubApi(
+  me: { display_name: string; language: "it" | "en" | null },
+  patchStatus = 200,
+) {
   const patched: unknown[] = [];
   const fetchMock = vi.fn((request: Request) => {
     const { pathname } = new URL(request.url);
+    if (
+      pathname === "/api/me" &&
+      request.method === "PATCH" &&
+      patchStatus !== 200
+    ) {
+      return Promise.resolve(
+        Response.json(
+          { type: "about:blank", title: "Internal Server Error", status: 500 },
+          { status: patchStatus },
+        ),
+      );
+    }
     if (pathname === "/api/me" && request.method === "PATCH") {
       return request.json().then((body: { language: "it" | "en" }) => {
         patched.push(body);
@@ -53,6 +68,22 @@ describe("useLanguage", () => {
     );
     expect(await screen.findByText("Ciao, Matteo!")).toBeInTheDocument();
     expect(patched).toEqual([{ language: "it" }]);
+  });
+
+  it("test choice not saved", async () => {
+    initI18n("en");
+    stubApi({ display_name: "Matteo", language: "en" }, 500);
+    renderHome();
+    await screen.findByText("Hello, Matteo!");
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Language" }),
+      "Italiano",
+    );
+    await waitFor(() => {
+      expect(screen.getByText("Hello, Matteo!")).toBeInTheDocument();
+    });
+    expect(document.documentElement.lang).toBe("en");
   });
 
   it("test the choice is cleared once me has a language", async () => {
