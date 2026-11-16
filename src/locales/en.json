@@ -5,6 +5,10 @@
   "frame": {
     "back": "Back"
   },
+  "account": {
+    "menu": "Account",
+    "signOut": "Sign out"
+  },
   "language": {
     "label": "Language"
   },

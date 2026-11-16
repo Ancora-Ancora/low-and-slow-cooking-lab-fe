@@ -5,6 +5,10 @@
   "frame": {
     "back": "Indietro"
   },
+  "account": {
+    "menu": "Account",
+    "signOut": "Esci"
+  },
   "language": {
     "label": "Lingua"
   },

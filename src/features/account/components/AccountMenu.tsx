@@ -1,0 +1,51 @@
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LanguageSelector } from "../../../shared/i18n";
+import { navigateTo } from "../../../shared/navigation";
+import { logout } from "../api";
+import { useLanguage } from "../hooks/useLanguage";
+import { useMe } from "../hooks/useMe";
+import styles from "./AccountMenu.module.css";
+
+export function AccountMenu() {
+  const { t } = useTranslation();
+  const { data: me } = useMe();
+  const { language, change } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const popoverId = useId();
+
+  if (!me) return null;
+
+  return (
+    <div className={styles.menu}>
+      <button
+        type="button"
+        className={styles.button}
+        aria-expanded={open}
+        aria-controls={popoverId}
+        aria-label={t("account.menu")}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        <span aria-hidden="true">{"\u2261"}</span>
+      </button>
+      {open && (
+        <div id={popoverId} className={styles.popover}>
+          <p className={styles.name}>{me.display_name}</p>
+          <LanguageSelector value={language} onChange={change} />
+          <button
+            type="button"
+            onClick={() => {
+              void logout().then(({ redirect_to }) => {
+                navigateTo(redirect_to);
+              });
+            }}
+          >
+            {t("account.signOut")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

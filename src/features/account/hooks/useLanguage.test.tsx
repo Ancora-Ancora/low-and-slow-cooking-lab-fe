@@ -1,0 +1,77 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { routes } from "../../../app/router";
+import { initI18n } from "../../../shared/i18n";
+import { renderWithProviders } from "../../../test/render";
+
+function stubApi(me: { display_name: string; language: "it" | "en" | null }) {
+  const patched: unknown[] = [];
+  const fetchMock = vi.fn((request: Request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/api/me" && request.method === "PATCH") {
+      return request.json().then((body: { language: "it" | "en" }) => {
+        patched.push(body);
+        return Response.json({ ...me, language: body.language });
+      });
+    }
+    if (pathname === "/api/me") return Promise.resolve(Response.json(me));
+    return new Promise<Response>(() => {});
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return { fetchMock, patched };
+}
+
+function renderHome() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+  renderWithProviders(<RouterProvider router={router} />);
+}
+
+describe("useLanguage", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("test saved language on a new device", async () => {
+    initI18n("it");
+    stubApi({ display_name: "Matteo", language: "en" });
+    renderHome();
+    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("test choice saved", async () => {
+    initI18n("en");
+    const { patched } = stubApi({ display_name: "Matteo", language: "en" });
+    renderHome();
+    await screen.findByText("Hello, Matteo!");
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Language" }),
+      "Italiano",
+    );
+    expect(await screen.findByText("Ciao, Matteo!")).toBeInTheDocument();
+    expect(patched).toEqual([{ language: "it" }]);
+  });
+
+  it("test the choice is cleared once me has a language", async () => {
+    initI18n("en");
+    localStorage.setItem("lsl.languageChoice", "it");
+    stubApi({ display_name: "Matteo", language: "it" });
+    renderHome();
+    expect(await screen.findByText("Ciao, Matteo!")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(localStorage.getItem("lsl.languageChoice")).toBeNull();
+    });
+  });
+
+  it("keeps the choice while me has no language yet", async () => {
+    initI18n("en");
+    localStorage.setItem("lsl.languageChoice", "it");
+    stubApi({ display_name: "Matteo", language: null });
+    renderHome();
+    await screen.findByText("Hello, Matteo!");
+    expect(localStorage.getItem("lsl.languageChoice")).toBe("it");
+  });
+});
