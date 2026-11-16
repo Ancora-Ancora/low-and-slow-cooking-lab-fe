@@ -44,7 +44,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - Never edit `src/shared/api/schema.d.ts` (generated, ignored by ESLint and Prettier); `src/shared/api/client.ts` exports the typed `api` client (`openapi-fetch`).
 - Tests are co-located with the code as `*.test.ts(x)`.
 - Tests stub `fetch` with `stubFetch(response)` (`src/test/fetch.ts`) or `vi.stubGlobal("fetch", ...)`; Vitest restores stubbed globals after each test (`unstubGlobals: true` in `vite.config.ts`), so no `afterEach(vi.unstubAllGlobals)`.
-- Under Vitest fake timers, advance time with `await act(() => vi.advanceTimersByTimeAsync(ms))`, because Testing Library's `findBy*`/`waitFor` do not drive fake timers; restore real timers in an `afterEach`.
+- In component (rendered) tests under Vitest fake timers, advance time with `await act(() => vi.advanceTimersByTimeAsync(ms))`, because Testing Library's `findBy*`/`waitFor` do not drive fake timers. Tests that render nothing can `await vi.advanceTimersByTimeAsync(ms)` directly. Either way, restore real timers in an `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
 - Only `features/health/api.ts` (service health) keeps a never-reject discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`): network failures and `502`/`503`/`504` become `unreachable`. Every other feature calls `unwrap` in its TanStack `queryFn` and surfaces `ApiError` (`shared/api/errors.ts`).
 - The health check gives up after `HEALTH_TIMEOUT_MS` (5 s, `features/health/api.ts`) and then shows the backend as unreachable.
