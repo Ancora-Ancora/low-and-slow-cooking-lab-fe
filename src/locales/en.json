@@ -1,7 +1,13 @@
 {
-  "app": { "title": "Low & Slow Cooking Lab" },
-  "frame": { "back": "Back" },
-  "language": { "label": "Language" },
+  "app": {
+    "title": "Low & Slow Cooking Lab"
+  },
+  "frame": {
+    "back": "Back"
+  },
+  "language": {
+    "label": "Language"
+  },
   "notFound": {
     "title": "Page not found",
     "back": "Back to the home"
@@ -15,5 +21,14 @@
     "up": "Backend is up",
     "error": "Backend error: {{detail}}",
     "unreachable": "Backend is unreachable"
+  },
+  "welcome": {
+    "intro": "Keep track of every low and slow cook.",
+    "signIn": "Sign in / Sign up",
+    "signInFailed": "Sign-in did not succeed. Please try again."
+  },
+  "home": {
+    "greeting": "Hello, {{name}}!",
+    "empty": "No cooks yet."
   }
 }

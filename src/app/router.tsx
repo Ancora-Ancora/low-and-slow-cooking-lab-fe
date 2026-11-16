@@ -1,6 +1,10 @@
 import type { RouteObject } from "react-router";
 import { healthRoutes } from "../features/health/routes";
+import { homeRoutes } from "../features/home/routes";
+import { welcomeRoutes } from "../features/welcome/routes";
 import { NotFound } from "./NotFound";
+import { RedirectSignedIn } from "./RedirectSignedIn";
+import { RequireUser } from "./RequireUser";
 import { RootLayout } from "./RootLayout";
 import { RouteError } from "./RouteError";
 
@@ -18,4 +22,8 @@ export function appRoutes(pages: RouteObject[]): RouteObject[] {
   ];
 }
 
-export const routes = appRoutes(healthRoutes);
+export const routes = appRoutes([
+  { element: <RequireUser />, children: homeRoutes },
+  { element: <RedirectSignedIn />, children: welcomeRoutes },
+  ...healthRoutes,
+]);

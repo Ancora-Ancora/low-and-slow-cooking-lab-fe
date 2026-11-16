@@ -1,13 +1,41 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../shared/api/errors";
+import { AppProviders } from "./providers";
+import { createQueryClient } from "./queryClient";
 import { renderWithProviders } from "../test/render";
+import { render } from "@testing-library/react";
 import { appRoutes, routes } from "./router";
 
 function renderAt(path: string, tree = routes) {
   const router = createMemoryRouter(tree, { initialEntries: [path] });
-  return renderWithProviders(<RouterProvider router={router} />);
+  renderWithProviders(<RouterProvider router={router} />);
+  return router;
+}
+
+function stubApi(meStatus: 200 | 401) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((request: Request) => {
+      if (new URL(request.url).pathname === "/api/me") {
+        return Promise.resolve(
+          meStatus === 200
+            ? Response.json({ display_name: "Matteo", language: "en" })
+            : Response.json(
+                {
+                  type: "about:blank",
+                  title: "Unauthorized",
+                  status: 401,
+                  detail: "Sign-in required",
+                },
+                { status: 401 },
+              ),
+        );
+      }
+      return new Promise<Response>(() => {});
+    }),
+  );
 }
 
 function ThrowsError(): never {
@@ -30,12 +58,86 @@ describe("router", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the status page at /", () => {
+  it("signed-in user opens the root address", async () => {
+    stubApi(200);
     renderAt("/");
+    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    expect(screen.getByText("No cooks yet.")).toBeInTheDocument();
+  });
+
+  it("signed-out visitor opens the root address", async () => {
+    stubApi(401);
+    const router = renderAt("/");
+    expect(await screen.findByText("Sign in / Sign up")).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      "/welcome?next=%2F",
+    );
+  });
+
+  it("session expires while using the app", async () => {
+    stubApi(200);
+    const client = createQueryClient();
+    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    render(
+      <AppProviders client={client}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    await client
+      .fetchQuery({
+        queryKey: ["probe"],
+        queryFn: () => Promise.reject(new ApiError(401)),
+      })
+      .catch(() => {});
+    await waitFor(() => {
+      expect(client.getQueryData(["me"])).toBeNull();
+    });
+    const link = await screen.findByRole("link", { name: "Sign in / Sign up" });
+    expect(link).toHaveAttribute(
+      "href",
+      "/api/auth/login?return_to=%2F&language=en",
+    );
+  });
+
+  it("start sign-in from the welcome page", async () => {
+    stubApi(401);
+    renderAt("/welcome");
     expect(
-      screen.getByRole("heading", { name: "Low & Slow Cooking Lab" }),
+      await screen.findByRole("link", { name: "Sign in / Sign up" }),
+    ).toHaveAttribute("href", "/api/auth/login?return_to=%2F&language=en");
+  });
+
+  it("does not carry a foreign next into the sign-in link", async () => {
+    stubApi(401);
+    renderAt("/welcome?next=//evil.example");
+    expect(
+      await screen.findByRole("link", { name: "Sign in / Sign up" }),
+    ).toHaveAttribute("href", "/api/auth/login?return_to=%2F&language=en");
+  });
+
+  it("sign-in failed", async () => {
+    stubApi(401);
+    renderAt("/welcome?signin=failed");
+    expect(
+      await screen.findByText("Sign-in did not succeed. Please try again."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Checking backend…");
+    expect(
+      screen.getByRole("link", { name: "Sign in / Sign up" }),
+    ).toBeInTheDocument();
+  });
+
+  it("signed-in user opens the welcome page", async () => {
+    stubApi(200);
+    renderAt("/welcome");
+    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+  });
+
+  it("open the status page signed out", async () => {
+    stubApi(401);
+    const router = renderAt("/status");
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/status");
   });
 
   it("renders the not-found page for an unknown path", () => {
