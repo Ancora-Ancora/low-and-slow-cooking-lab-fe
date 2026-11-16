@@ -13,7 +13,8 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 
 - `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`), `RootLayout.tsx`, `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`), `index.css`.
 - `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/`, `routes.tsx`.
-- `src/shared/` cross-feature code: `api/` (typed client, errors), `ui/` (generic components).
+- `src/shared/` cross-feature code: `api/` (typed client, errors), `i18n/` (`initI18n`, `resolveLanguage`, `useLanguageSwitch`, `LanguageSelector`, language-choice storage), `ui/` (generic components).
+- `src/locales/{en,it}.json` all UI strings, same keys in both (a test pins it); keys are typed via `src/i18next.d.ts`. No literal JSX text in `.tsx` (eslint `i18next/no-literal-string`).
 - Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
 - `src/test/fetch.ts` `stubFetch(response)`, `stubFetchHanging()` (a fetch that never resolves and rejects with the request signal's reason when it aborts).
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).

@@ -45,7 +45,7 @@ describe("router", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Page not found")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Back to the status page" }),
+      screen.getByRole("link", { name: "Back to the home" }),
     ).toHaveAttribute("href", "/");
   });
 
@@ -57,7 +57,7 @@ describe("router", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Something went wrong")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Back to the status page" }),
+      screen.getByRole("link", { name: "Back to the home" }),
     ).toHaveAttribute("href", "/");
   });
 
@@ -73,7 +73,7 @@ describe("router", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("404 Not Found")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Back to the status page" }),
+      screen.getByRole("link", { name: "Back to the home" }),
     ).toHaveAttribute("href", "/");
   });
 });

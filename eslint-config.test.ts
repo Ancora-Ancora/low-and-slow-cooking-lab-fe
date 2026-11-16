@@ -38,4 +38,12 @@ describe("eslint config", () => {
 
     expect(await ruleIds(code, "eslint.config.js")).toEqual(["no-undef"]);
   });
+
+  it("reports a hard-coded JSX string", async () => {
+    const code = "export function Hi() {\n  return <p>Hello</p>;\n}\n";
+
+    expect(await ruleIds(code, "src/app/NotFound.tsx")).toContain(
+      "i18next/no-literal-string",
+    );
+  });
 });

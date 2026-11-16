@@ -1,0 +1,19 @@
+{
+  "app": { "title": "Low & Slow Cooking Lab" },
+  "frame": { "back": "Back" },
+  "language": { "label": "Language" },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the home"
+  },
+  "routeError": {
+    "title": "Something went wrong",
+    "back": "Back to the home"
+  },
+  "health": {
+    "checking": "Checking backend…",
+    "up": "Backend is up",
+    "error": "Backend error: {{detail}}",
+    "unreachable": "Backend is unreachable"
+  }
+}
