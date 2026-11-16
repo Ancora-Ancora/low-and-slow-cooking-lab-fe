@@ -14,7 +14,7 @@ function renderAt(path: string, tree = routes) {
   return router;
 }
 
-function stubApi(meStatus: 200 | 401) {
+function stubApi(meStatus: 200 | 401 | 500) {
   vi.stubGlobal(
     "fetch",
     vi.fn((request: Request) => {
@@ -22,15 +22,24 @@ function stubApi(meStatus: 200 | 401) {
         return Promise.resolve(
           meStatus === 200
             ? Response.json({ display_name: "Matteo", language: "en" })
-            : Response.json(
-                {
-                  type: "about:blank",
-                  title: "Unauthorized",
-                  status: 401,
-                  detail: "Sign-in required",
-                },
-                { status: 401 },
-              ),
+            : meStatus === 500
+              ? Response.json(
+                  {
+                    type: "about:blank",
+                    title: "Internal Server Error",
+                    status: 500,
+                  },
+                  { status: 500 },
+                )
+              : Response.json(
+                  {
+                    type: "about:blank",
+                    title: "Unauthorized",
+                    status: 401,
+                    detail: "Sign-in required",
+                  },
+                  { status: 401 },
+                ),
         );
       }
       return new Promise<Response>(() => {});
@@ -98,6 +107,28 @@ describe("router", () => {
       "href",
       "/api/auth/login?return_to=%2F&language=en",
     );
+  });
+
+  it("failed /api/me shows the error page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubApi(500);
+    renderAt("/");
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("500 Internal Server Error")).toBeInTheDocument();
+  });
+
+  it("keeps the home when a refetch of /api/me fails", async () => {
+    stubApi(200);
+    const router = renderAt("/");
+    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    await router.navigate("/status");
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    stubApi(500);
+    await router.navigate("/");
+    await waitFor(() => {
+      expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0);
+    });
+    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
   });
 
   it("start sign-in from the welcome page", async () => {
