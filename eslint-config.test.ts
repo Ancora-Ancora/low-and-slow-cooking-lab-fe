@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const eslint = new ESLint({ cwd: import.meta.dirname });
+
+// The first lint loads the config and plugins and has typescript-eslint's
+// projectService build the TypeScript program: about 2 s idle, and more than
+// the 5 s per-test default under load. Pay it once here, with its own budget.
+const COLD_START_TIMEOUT_MS = 30_000;
 
 async function ruleIds(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
@@ -10,6 +15,10 @@ async function ruleIds(code: string, filePath: string): Promise<string[]> {
 }
 
 describe("eslint config", () => {
+  beforeAll(async () => {
+    await ruleIds("export {};\n", "src/app/queryClient.ts");
+  }, COLD_START_TIMEOUT_MS);
+
   it("reports a floating promise in app code", async () => {
     const code = "export function load(): void {\n  fetch('/api/health');\n}\n";
 
