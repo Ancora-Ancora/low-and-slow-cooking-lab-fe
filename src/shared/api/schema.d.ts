@@ -197,7 +197,7 @@ export interface operations {
             query?: {
                 return_to?: string | null;
                 language?: string | null;
-                set_language?: boolean;
+                set_language?: string | null;
             };
             header?: never;
             path?: never;
@@ -332,7 +332,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
@@ -384,7 +383,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };

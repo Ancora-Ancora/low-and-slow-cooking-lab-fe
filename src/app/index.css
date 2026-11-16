@@ -9,3 +9,14 @@ body {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+button,
+select,
+a {
+  min-height: var(--touch-target);
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+}

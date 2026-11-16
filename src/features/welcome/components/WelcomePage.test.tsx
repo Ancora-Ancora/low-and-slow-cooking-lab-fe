@@ -55,4 +55,11 @@ describe("WelcomePage language", () => {
     );
     expect(link.getAttribute("href")).not.toContain("set_language");
   });
+
+  it("test sign-in link is styled as a button", async () => {
+    initI18n("en");
+    renderWelcome();
+    const link = await screen.findByRole("link", { name: "Sign in / Sign up" });
+    expect(link.className).toMatch(/signIn/);
+  });
 });

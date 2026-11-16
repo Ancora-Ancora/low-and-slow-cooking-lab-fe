@@ -7,6 +7,7 @@ import {
   useLanguageSwitch,
 } from "../../../shared/i18n";
 import { safeNext, signInHref } from "../signInHref";
+import styles from "./WelcomePage.module.css";
 
 export function WelcomePage() {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ export function WelcomePage() {
     choice: getLanguageChoice(),
   });
   return (
-    <section>
+    <section className={styles.page}>
       {params.get("signin") === "failed" && (
         <p role="alert">{t("welcome.signInFailed")}</p>
       )}
@@ -30,7 +31,9 @@ export function WelcomePage() {
           saveLanguageChoice(next);
         }}
       />
-      <a href={href}>{t("welcome.signIn")}</a>
+      <a href={href} className={styles.signIn}>
+        {t("welcome.signIn")}
+      </a>
     </section>
   );
 }
