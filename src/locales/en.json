@@ -35,5 +35,10 @@
   "home": {
     "greeting": "Hello, {{name}}!",
     "empty": "No cooks yet."
+  },
+  "offline": {
+    "title": "You're offline",
+    "body": "This app needs a connection.",
+    "retry": "Retry"
   }
 }

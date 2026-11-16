@@ -1,7 +1,8 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { stubFetch } from "../test/fetch";
 import { renderWithProviders } from "../test/render";
 import { appRoutes } from "./router";
 
@@ -20,6 +21,16 @@ function renderAt(path: string) {
 }
 
 describe("RootLayout back arrow", () => {
+  // useMe must not fail, or the OfflineGate would replace the pages.
+  beforeEach(() => {
+    stubFetch(
+      new Response(JSON.stringify({ id: 1, name: "Ada", language: "en" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+  });
+
   it("returns home from a page opened directly", async () => {
     renderAt("/x");
     await userEvent.click(screen.getByRole("button", { name: "Back" }));

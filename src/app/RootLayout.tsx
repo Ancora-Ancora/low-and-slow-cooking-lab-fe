@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { AccountMenu } from "../features/account/components/AccountMenu";
+import { OfflineGate } from "./OfflineGate";
 import { BackButton } from "./BackButton";
 import styles from "./RootLayout.module.css";
 
@@ -16,7 +17,9 @@ export function RootLayout() {
         </div>
       </header>
       <main>
-        <Outlet />
+        <OfflineGate>
+          <Outlet />
+        </OfflineGate>
       </main>
     </div>
   );

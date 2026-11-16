@@ -20,7 +20,7 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
-- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
+- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`, `pwa.config.ts`, `pwa-assets.config.ts`, `pwa.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
 
 ## Dev proxy
 
@@ -38,7 +38,12 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - `pnpm format` / `pnpm format:check`
 - `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`
 - `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`); exit 0 when current, exit 2 with `cannot read API schema from <source>: <message>` when the source cannot be loaded
+- `pnpm gen:icons` regenerate the PNG icons, `apple-touch-icon` and `favicon.ico` in `public/` from the hand-drawn `public/icon.svg` (`pwa-assets.config.ts`, `minimal2023Preset`); commit the output
 - `pnpm build` type-check (`tsc -b`) and production build
+
+## PWA
+
+The app is installable: `vite-plugin-pwa` (`generateSW`, options in `pwa.config.ts`, manifest included) precaches the app shell only. There is no `runtimeCaching` and `/api/` is in `navigateFallbackDenylist`, so no `/api` response is ever kept for offline use. `app/OfflineGate` (wraps the `<main>` of `RootLayout`) shows the app's own offline page, with "Retry", when `navigator.onLine` is false or `useMe` failed with a non-`ApiError`. `pwa.test.ts` runs a real `vite build` into a temp dir (60 s budget).
 
 ## Conventions
 

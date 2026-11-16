@@ -23,6 +23,9 @@
     "vite.config.ts",
     "vite-proxy.ts",
     "vite-proxy.test.ts",
-    "eslint-config.test.ts"
+    "eslint-config.test.ts",
+    "pwa.config.ts",
+    "pwa-assets.config.ts",
+    "pwa.test.ts"
   ]
 }
