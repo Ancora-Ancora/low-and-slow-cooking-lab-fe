@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { stubFetch } from "../../test/fetch";
-import { checkHealth } from "./api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubFetch, stubFetchHanging } from "../../test/fetch";
+import { checkHealth, HEALTH_TIMEOUT_MS } from "./api";
 
 describe("checkHealth", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("returns up for 200 with status ok", async () => {
     const fetchMock = stubFetch(
       new Response('{"status":"ok"}', { status: 200 }),
@@ -55,4 +57,19 @@ describe("checkHealth", () => {
       });
     },
   );
+
+  it("returns unreachable when no response arrives within HEALTH_TIMEOUT_MS", async () => {
+    vi.useFakeTimers();
+    stubFetchHanging();
+    const result = checkHealth();
+    await vi.advanceTimersByTimeAsync(HEALTH_TIMEOUT_MS);
+    await expect(result).resolves.toEqual({ kind: "unreachable" });
+  });
+
+  it("leaves no timer running after a response", async () => {
+    vi.useFakeTimers();
+    stubFetch(new Response('{"status":"ok"}', { status: 200 }));
+    await expect(checkHealth()).resolves.toEqual({ kind: "up" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

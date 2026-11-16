@@ -15,7 +15,7 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 - `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/`, `routes.tsx`.
 - `src/shared/` cross-feature code: `api/` (typed client, errors), `ui/` (generic components).
 - Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
-- `src/test/fetch.ts` `stubFetch(response)`.
+- `src/test/fetch.ts` `stubFetch(response)`, `stubFetchHanging()` (a fetch that never resolves and rejects with the request signal's reason when it aborts).
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
@@ -44,8 +44,10 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - Never edit `src/shared/api/schema.d.ts` (generated, ignored by ESLint and Prettier); `src/shared/api/client.ts` exports the typed `api` client (`openapi-fetch`).
 - Tests are co-located with the code as `*.test.ts(x)`.
 - Tests stub `fetch` with `stubFetch(response)` (`src/test/fetch.ts`) or `vi.stubGlobal("fetch", ...)`; Vitest restores stubbed globals after each test (`unstubGlobals: true` in `vite.config.ts`), so no `afterEach(vi.unstubAllGlobals)`.
+- In component (rendered) tests under Vitest fake timers, advance time with `await act(() => vi.advanceTimersByTimeAsync(ms))`, because Testing Library's `findBy*`/`waitFor` do not drive fake timers. Tests that render nothing can `await vi.advanceTimersByTimeAsync(ms)` directly. Either way, restore real timers in an `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
 - Only `features/health/api.ts` (service health) keeps a never-reject discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`): network failures and `502`/`503`/`504` become `unreachable`. Every other feature calls `unwrap` in its TanStack `queryFn` and surfaces `ApiError` (`shared/api/errors.ts`).
+- The health check gives up after `HEALTH_TIMEOUT_MS` (5 s, `features/health/api.ts`) and then shows the backend as unreachable.
 - A feature registers its pages by exporting `<x>Routes: RouteObject[]` from `routes.tsx` and adding it to `appRoutes([...])` in `app/router.tsx`. `routes.tsx` exports no components (react-refresh).
 - A query whose `ApiError` must reach `RouteError` sets `throwOnError`.
 - Tests render with `renderWithProviders` (`src/test/render.tsx`); route tests use `createMemoryRouter` with `RouterProvider`.
