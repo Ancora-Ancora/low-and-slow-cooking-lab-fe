@@ -1,22 +1,14 @@
-import type { HealthResult } from "../api";
+import { useTranslation } from "react-i18next";
 import { useHealth } from "../hooks/useHealth";
 
-function describeHealth(result: HealthResult): string {
-  switch (result.kind) {
-    case "up":
-      return "Backend is up";
-    case "error":
-      return `Backend error: ${result.detail}`;
-    case "unreachable":
-      return "Backend is unreachable";
-  }
-}
-
 export function HealthStatus() {
+  const { t } = useTranslation();
   const { data, isPending } = useHealth();
-  return (
-    <p role="status">
-      {isPending ? "Checking backend…" : describeHealth(data!)}
-    </p>
-  );
+  let text: string;
+  if (isPending) text = t("health.checking");
+  else if (data!.kind === "up") text = t("health.up");
+  else if (data!.kind === "error")
+    text = t("health.error", { detail: data!.detail });
+  else text = t("health.unreachable");
+  return <p role="status">{text}</p>;
 }

@@ -1,0 +1,44 @@
+{
+  "app": {
+    "title": "Low & Slow Cooking Lab"
+  },
+  "frame": {
+    "back": "Indietro"
+  },
+  "account": {
+    "menu": "Account",
+    "signOut": "Esci",
+    "signOutFailed": "L'uscita non è riuscita. Riprova."
+  },
+  "language": {
+    "label": "Lingua"
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "back": "Torna alla home"
+  },
+  "routeError": {
+    "title": "Qualcosa è andato storto",
+    "back": "Torna alla home"
+  },
+  "health": {
+    "checking": "Verifica del backend…",
+    "up": "Il backend è attivo",
+    "error": "Errore del backend: {{detail}}",
+    "unreachable": "Il backend non è raggiungibile"
+  },
+  "welcome": {
+    "intro": "Tieni traccia di ogni cottura lenta.",
+    "signIn": "Accedi / Registrati",
+    "signInFailed": "L'accesso non è riuscito. Riprova."
+  },
+  "home": {
+    "greeting": "Ciao, {{name}}!",
+    "empty": "Ancora nessuna cottura."
+  },
+  "offline": {
+    "title": "Sei offline",
+    "body": "Quest'app ha bisogno di una connessione.",
+    "retry": "Riprova"
+  }
+}

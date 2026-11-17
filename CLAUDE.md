@@ -11,15 +11,21 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 
 ## Layout
 
-- `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`), `RootLayout.tsx`, `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`), `index.css`.
-- `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/`, `routes.tsx`.
-- `src/shared/` cross-feature code: `api/` (typed client, errors), `ui/` (generic components).
+- `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`: home under `RequireUser`, welcome under `RedirectSignedIn`, health at `/status` unguarded), `RequireUser.tsx` / `RedirectSignedIn.tsx` (guards driven by `useMe`; the home reads the user from `RequireUser`'s outlet context), `RootLayout.tsx` (the phone-column frame: header with `BackButton.tsx`, which is hidden on `/` and `/welcome`, and the account menu; `<main>` wrapped in `OfflineGate.tsx`), `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`; query/mutation `onError` sets `["me"]` to `null` on a 401 `ApiError`), `theme.css` (the ember palette, then semantic `--color-*` tokens for light and dark through `prefers-color-scheme`, and `--touch-target`; components use only the semantic tokens), `index.css`.
+- `src/features/<x>/` one folder per backend resource or page: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/` (CSS Modules co-located as `X.module.css`), `routes.tsx`. The features:
+  - `features/account/` the signed-in user, with no routes: `api.ts` (`getMe` returns `null` on `401`, `setLanguage`, `logout`), `hooks/useMe.ts` (`useMe`, `ME_QUERY_KEY`), `hooks/useLanguage.ts` (applies the saved language and saves a change with `PATCH /api/me`), `components/AccountMenu.tsx`;
+  - `features/welcome/` the public `/welcome` page: `components/WelcomePage.tsx`, `signInHref.ts` (`safeNext`, `signInHref`, the sign-in link to `/api/auth/login`);
+  - `features/home/` the `/` page, no backend resource: `components/HomePage.tsx`;
+  - `features/health/` the `/status` page (service health).
+- `src/shared/` cross-feature code: `api/` (typed client, errors), `i18n/` (`initI18n`, `resolveLanguage`, `useLanguageSwitch`, `LanguageSelector`, language-choice storage), `navigation.ts` (`navigateTo(url)`, a full page load; tests mock this module).
+- `claude-md.test.ts` fails when a folder of `src/features/`, or a module of `src/app/` or `src/shared/`, is not named in this Layout section.
+- `src/locales/{en,it}.json` all UI strings, same keys in both (a test pins it); keys are typed via `src/i18next.d.ts`. No literal JSX text in `.tsx` (eslint `i18next/no-literal-string`).
 - Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
 - `src/test/fetch.ts` `stubFetch(response)`, `stubFetchHanging()` (a fetch that never resolves and rejects with the request signal's reason when it aborts).
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
-- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
+- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`, `pwa.config.ts`, `pwa-assets.config.ts`, `pwa.test.ts`, `claude-md.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
 
 ## Dev proxy
 
@@ -32,18 +38,23 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 - `pnpm install`
 - `pnpm dev` dev server on port 5173
 - `pnpm test` Vitest, single run; one file or folder: `pnpm test src/features/health`
-- `pnpm preview` serve the production build (no `/api` proxy)
+- `pnpm preview` serve the production build; `vite preview` falls back to `server.proxy`, so it proxies `/api` like dev, and the be's `PUBLIC_ORIGIN` must then be `http://localhost:4173` for state-changing requests
 - `pnpm lint` ESLint: type-aware `recommendedTypeChecked` on TS files (via `projectService`); root config files and `scripts/` get Node globals; `eslint-config.test.ts` pins this
 - `pnpm format` / `pnpm format:check`
 - `pnpm gen:api` regenerate `src/shared/api/schema.d.ts` from the be `openapi.json`; the source is `API_SCHEMA` (a path relative to the cwd, or an `http(s):` URL), default `../low-and-slow-cooking-lab-be/openapi.json`; in a change worktree use `API_SCHEMA=../be/openapi.json pnpm gen:api`
 - `pnpm gen:api:check` exit 1 with `schema.d.ts is stale: run pnpm gen:api` when the committed file differs from the generated one (same `API_SCHEMA`); exit 0 when current, exit 2 with `cannot read API schema from <source>: <message>` when the source cannot be loaded
+- `pnpm gen:icons` regenerate the PNG icons, `apple-touch-icon` and `favicon.ico` in `public/` from the hand-drawn `public/icon.svg` (`pwa-assets.config.ts`, `minimal2023Preset`); commit the output
 - `pnpm build` type-check (`tsc -b`) and production build
+
+## PWA
+
+The app is installable: `vite-plugin-pwa` (`generateSW`, options in `pwa.config.ts`, manifest included) precaches the app shell only. There is no `runtimeCaching` and `/api/` is in `navigateFallbackDenylist`, so no `/api` response is ever kept for offline use. `app/OfflineGate` (wraps the `<main>` of `RootLayout`) shows the app's own offline page, with "Retry", when `navigator.onLine` is false or `useMe` failed with a non-`ApiError`. `pwa.test.ts` runs a real `vite build` into a temp dir (60 s budget).
 
 ## Conventions
 
 - Never edit `src/shared/api/schema.d.ts` (generated, ignored by ESLint and Prettier); `src/shared/api/client.ts` exports the typed `api` client (`openapi-fetch`).
 - Tests are co-located with the code as `*.test.ts(x)`.
-- Tests stub `fetch` with `stubFetch(response)` (`src/test/fetch.ts`) or `vi.stubGlobal("fetch", ...)`; Vitest restores stubbed globals after each test (`unstubGlobals: true` in `vite.config.ts`), so no `afterEach(vi.unstubAllGlobals)`.
+- Tests stub `fetch` with `stubFetch(response)` (`src/test/fetch.ts`) or `vi.stubGlobal("fetch", ...)`; Vitest restores stubbed globals after each test (`unstubGlobals: true` in `vite.config.ts`), so no `afterEach(vi.unstubAllGlobals)` (eslint `no-restricted-properties` reports it in test files).
 - In component (rendered) tests under Vitest fake timers, advance time with `await act(() => vi.advanceTimersByTimeAsync(ms))`, because Testing Library's `findBy*`/`waitFor` do not drive fake timers. Tests that render nothing can `await vi.advanceTimersByTimeAsync(ms)` directly. Either way, restore real timers in an `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
 - Only `features/health/api.ts` (service health) keeps a never-reject discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`): network failures and `502`/`503`/`504` become `unreachable`. Every other feature calls `unwrap` in its TanStack `queryFn` and surfaces `ApiError` (`shared/api/errors.ts`).
