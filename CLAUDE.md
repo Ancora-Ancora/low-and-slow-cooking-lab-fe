@@ -49,7 +49,7 @@ The app is installable: `vite-plugin-pwa` (`generateSW`, options in `pwa.config.
 
 - Never edit `src/shared/api/schema.d.ts` (generated, ignored by ESLint and Prettier); `src/shared/api/client.ts` exports the typed `api` client (`openapi-fetch`).
 - Tests are co-located with the code as `*.test.ts(x)`.
-- Tests stub `fetch` with `stubFetch(response)` (`src/test/fetch.ts`) or `vi.stubGlobal("fetch", ...)`; Vitest restores stubbed globals after each test (`unstubGlobals: true` in `vite.config.ts`), so no `afterEach(vi.unstubAllGlobals)`.
+- Tests stub `fetch` with `stubFetch(response)` (`src/test/fetch.ts`) or `vi.stubGlobal("fetch", ...)`; Vitest restores stubbed globals after each test (`unstubGlobals: true` in `vite.config.ts`), so no `afterEach(vi.unstubAllGlobals)` (eslint `no-restricted-properties` reports it in test files).
 - In component (rendered) tests under Vitest fake timers, advance time with `await act(() => vi.advanceTimersByTimeAsync(ms))`, because Testing Library's `findBy*`/`waitFor` do not drive fake timers. Tests that render nothing can `await vi.advanceTimersByTimeAsync(ms)` directly. Either way, restore real timers in an `afterEach`.
 - Node-side tests (e.g. `vite-proxy.test.ts`) start with `// @vitest-environment node` instead of the default jsdom.
 - Only `features/health/api.ts` (service health) keeps a never-reject discriminated result (`{ kind: "up" | "error" | "unreachable", ... }`): network failures and `502`/`503`/`504` become `unreachable`. Every other feature calls `unwrap` in its TanStack `queryFn` and surfaces `ApiError` (`shared/api/errors.ts`).

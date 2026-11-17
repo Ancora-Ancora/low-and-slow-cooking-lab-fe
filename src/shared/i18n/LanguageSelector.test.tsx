@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { StatusPage } from "../../features/health/components/StatusPage";
 import { stubFetchHanging } from "../../test/fetch";
 import { renderWithProviders } from "../../test/render";
@@ -21,7 +21,6 @@ describe("language", () => {
   afterEach(async () => {
     await act(() => initI18n("en").changeLanguage("en"));
     document.documentElement.lang = "";
-    vi.unstubAllGlobals();
   });
 
   it("test interface in English", () => {

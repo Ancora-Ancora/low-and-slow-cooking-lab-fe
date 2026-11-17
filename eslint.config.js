@@ -35,6 +35,22 @@ export default defineConfig([
     },
   },
   {
+    // vite.config.ts sets `unstubGlobals: true`, so Vitest already restores
+    // stubbed globals after each test.
+    files: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "vi",
+          property: "unstubAllGlobals",
+          message:
+            "Vitest restores stubbed globals after each test (unstubGlobals: true in vite.config.ts).",
+        },
+      ],
+    },
+  },
+  {
     // Root config files and scripts run in Node, not in the browser.
     files: ["*.{js,mjs,ts}", "scripts/**/*.{js,mjs}"],
     languageOptions: {

@@ -46,4 +46,13 @@ describe("eslint config", () => {
       "i18next/no-literal-string",
     );
   });
+
+  it("reports a manual vi.unstubAllGlobals in a test", async () => {
+    const code =
+      'import { afterEach, vi } from "vitest";\nafterEach(() => {\n  vi.unstubAllGlobals();\n});\n';
+
+    expect(await ruleIds(code, "src/app/router.test.tsx")).toContain(
+      "no-restricted-properties",
+    );
+  });
 });
