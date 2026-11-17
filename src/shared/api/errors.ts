@@ -2,12 +2,14 @@ import type { components } from "./schema";
 
 type ValidationErrorItem = components["schemas"]["ValidationErrorItem"];
 type ProblemDetails = components["schemas"]["ProblemDetails"];
+type ExistingRef = components["schemas"]["ExistingRef"];
 
 export class ApiError extends Error {
   readonly status: number;
   readonly title?: string;
   readonly detail?: string;
   readonly errors?: ValidationErrorItem[];
+  readonly existing?: ExistingRef;
 
   constructor(
     status: number,
@@ -15,6 +17,7 @@ export class ApiError extends Error {
       title?: string;
       detail?: string;
       errors?: ValidationErrorItem[];
+      existing?: ExistingRef;
     },
   ) {
     super(problem?.title ?? `HTTP ${status}`);
@@ -23,6 +26,7 @@ export class ApiError extends Error {
     this.title = problem?.title;
     this.detail = problem?.detail;
     this.errors = problem?.errors;
+    this.existing = problem?.existing;
   }
 }
 
@@ -43,6 +47,7 @@ export function toApiError(response: Response, body: unknown): ApiError {
     title: body.title,
     detail: body.detail ?? undefined,
     errors: body.errors ?? undefined,
+    existing: body.existing ?? undefined,
   });
 }
 

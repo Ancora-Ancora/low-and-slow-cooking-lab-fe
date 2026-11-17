@@ -23,6 +23,13 @@
   --color-border: var(--cream-300);
   --color-focus: var(--ember-700);
 
+  /* Chart tokens (light) */
+  --chart-area: var(--cream-300);
+  --chart-area-alt: var(--flame-500);
+  --chart-stroke: var(--charcoal-600);
+  --chart-highlight: var(--flame-600);
+  --chart-label: var(--charcoal-900);
+
   --touch-target: 44px;
 }
 
@@ -36,5 +43,11 @@
     --color-accent-contrast: var(--charcoal-900);
     --color-border: var(--charcoal-600);
     --color-focus: var(--flame-500);
+
+    --chart-area: var(--charcoal-600);
+    --chart-area-alt: var(--flame-600);
+    --chart-stroke: var(--charcoal-400);
+    --chart-highlight: var(--flame-500);
+    --chart-label: var(--cream-50);
   }
 }

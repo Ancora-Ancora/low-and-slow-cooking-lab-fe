@@ -41,6 +41,27 @@ describe("toApiError", () => {
     expect(error.errors).toBeUndefined();
   });
 
+  it("fills existing from a 409 body that carries it", () => {
+    const error = toApiError(new Response(null, { status: 409 }), {
+      type: "about:blank",
+      title: "Conflict",
+      status: 409,
+      existing: { kind: "cut", id: "brisket" },
+    });
+
+    expect(error.existing).toEqual({ kind: "cut", id: "brisket" });
+  });
+
+  it("leaves existing undefined when the body has none", () => {
+    const error = toApiError(new Response(null, { status: 409 }), {
+      type: "about:blank",
+      title: "Conflict",
+      status: 409,
+    });
+
+    expect(error.existing).toBeUndefined();
+  });
+
   it.each(["boom", { detail: "x" }, null])(
     "keeps only the status for a non-Problem-Details body %j",
     (body) => {
