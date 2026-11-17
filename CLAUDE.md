@@ -11,16 +11,21 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 
 ## Layout
 
-- `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`: home under `RequireUser`, welcome under `RedirectSignedIn`, health at `/status` unguarded), `RequireUser.tsx` / `RedirectSignedIn.tsx` (guards driven by `useMe`; the home reads the user from `RequireUser`'s outlet context), `RootLayout.tsx`, `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`; query/mutation `onError` sets `["me"]` to `null` on a 401 `ApiError`), `index.css`.
-- `src/features/<x>/` one folder per backend resource: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/`, `routes.tsx`.
-- `src/shared/` cross-feature code: `api/` (typed client, errors), `i18n/` (`initI18n`, `resolveLanguage`, `useLanguageSwitch`, `LanguageSelector`, language-choice storage), `ui/` (generic components).
+- `src/app/` the shell: `main.tsx` (entry), `router.tsx` (composes features: `appRoutes([...])` wraps pages in `RootLayout` and `RouteError`, adds the `NotFound` catch-all; exports `routes`: home under `RequireUser`, welcome under `RedirectSignedIn`, health at `/status` unguarded), `RequireUser.tsx` / `RedirectSignedIn.tsx` (guards driven by `useMe`; the home reads the user from `RequireUser`'s outlet context), `RootLayout.tsx` (the phone-column frame: header with `BackButton.tsx`, which is hidden on `/` and `/welcome`, and the account menu; `<main>` wrapped in `OfflineGate.tsx`), `NotFound.tsx`, `RouteError.tsx`, `providers.tsx` (`AppProviders`, the `QueryClientProvider`), `queryClient.ts` (`createQueryClient`: `retry: false`, `refetchOnWindowFocus: false`; query/mutation `onError` sets `["me"]` to `null` on a 401 `ApiError`), `theme.css` (the ember palette, then semantic `--color-*` tokens for light and dark through `prefers-color-scheme`, and `--touch-target`; components use only the semantic tokens), `index.css`.
+- `src/features/<x>/` one folder per backend resource or page: `api.ts` (the only module that calls the HTTP client), `hooks/` (`useX` hooks wrapping TanStack Query; query keys are defined there), `components/` (CSS Modules co-located as `X.module.css`), `routes.tsx`. The features:
+  - `features/account/` the signed-in user, with no routes: `api.ts` (`getMe` returns `null` on `401`, `setLanguage`, `logout`), `hooks/useMe.ts` (`useMe`, `ME_QUERY_KEY`), `hooks/useLanguage.ts` (applies the saved language and saves a change with `PATCH /api/me`), `components/AccountMenu.tsx`;
+  - `features/welcome/` the public `/welcome` page: `components/WelcomePage.tsx`, `signInHref.ts` (`safeNext`, `signInHref`, the sign-in link to `/api/auth/login`);
+  - `features/home/` the `/` page, no backend resource: `components/HomePage.tsx`;
+  - `features/health/` the `/status` page (service health).
+- `src/shared/` cross-feature code: `api/` (typed client, errors), `i18n/` (`initI18n`, `resolveLanguage`, `useLanguageSwitch`, `LanguageSelector`, language-choice storage), `navigation.ts` (`navigateTo(url)`, a full page load; tests mock this module).
+- `claude-md.test.ts` fails when a folder of `src/features/`, or a module of `src/app/` or `src/shared/`, is not named in this Layout section.
 - `src/locales/{en,it}.json` all UI strings, same keys in both (a test pins it); keys are typed via `src/i18next.d.ts`. No literal JSX text in `.tsx` (eslint `i18next/no-literal-string`).
 - Dependency rules: a feature imports only from `shared/`; `app/` composes features; only `features/<x>/api.ts` calls the HTTP client.
 - `src/test/fetch.ts` `stubFetch(response)`, `stubFetchHanging()` (a fetch that never resolves and rejects with the request signal's reason when it aborts).
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
-- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`, `pwa.config.ts`, `pwa-assets.config.ts`, `pwa.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
+- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`, `pwa.config.ts`, `pwa-assets.config.ts`, `pwa.test.ts`, `claude-md.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
 
 ## Dev proxy
 

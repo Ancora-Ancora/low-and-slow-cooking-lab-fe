@@ -26,6 +26,7 @@
     "eslint-config.test.ts",
     "pwa.config.ts",
     "pwa-assets.config.ts",
-    "pwa.test.ts"
+    "pwa.test.ts",
+    "claude-md.test.ts"
   ]
 }
