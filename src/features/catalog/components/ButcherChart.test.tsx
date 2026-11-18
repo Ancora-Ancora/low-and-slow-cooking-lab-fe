@@ -56,6 +56,18 @@ describe("ButcherChart", () => {
     expect(area(1)).not.toHaveClass(styles.highlight);
   });
 
+  it("dims every other area while some are highlighted", () => {
+    const { container, area } = renderChart({ highlight: [7] });
+    const chart = container.firstElementChild!;
+    expect(chart).toHaveClass(styles.chart, styles.dimmed);
+    expect(area(7)).toHaveClass(styles.highlight);
+  });
+
+  it("dims nothing without a highlight", () => {
+    const { container } = renderChart();
+    expect(container.firstElementChild).not.toHaveClass(styles.dimmed);
+  });
+
   it("calls onSelect with the cut id on click and on Enter", async () => {
     const { area, onSelect } = renderChart();
     await userEvent.click(area(1));

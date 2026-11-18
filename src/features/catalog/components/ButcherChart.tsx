@@ -14,7 +14,10 @@ const drawings = import.meta.glob<string>("../drawings/*.svg", {
 export interface ButcherChartProps {
   chartId: string;
   cuts: Cut[];
-  /** Cut numbers whose areas are marked with `--chart-highlight`. */
+  /**
+   * Cut numbers whose areas are marked with `--chart-highlight`; while any
+   * are, every other area is dimmed to `--chart-area`.
+   */
   highlight?: number[];
   onSelect?: (cutId: string) => void;
 }
@@ -68,7 +71,9 @@ export function ButcherChart({
   return (
     <div
       ref={ref}
-      className={styles.chart}
+      className={
+        highlight.length > 0 ? `${styles.chart} ${styles.dimmed}` : styles.chart
+      }
       onClick={(event: MouseEvent) => select(event.target)}
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key === "Enter") select(event.target);

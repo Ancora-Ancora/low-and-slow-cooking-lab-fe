@@ -9,6 +9,8 @@
   --cream-50: #fdf8f0;
   --cream-100: #f5ecdc;
   --cream-300: #e7dcc8;
+  --cream-400: #d9c8a9;
+  --flame-200: #fed7aa;
   --flame-500: #f97316;
   --flame-600: #ea580c;
   --ember-700: #991b1b;
@@ -24,10 +26,11 @@
   --color-focus: var(--ember-700);
 
   /* Chart tokens (light) */
-  --chart-area: var(--cream-300);
+  --chart-area: var(--cream-400);
   --chart-area-alt: var(--flame-500);
   --chart-stroke: var(--charcoal-600);
-  --chart-highlight: var(--flame-600);
+  /* Distinct from both area fills: the other areas are dimmed meanwhile. */
+  --chart-highlight: var(--ember-700);
   --chart-label: var(--charcoal-900);
 
   --touch-target: 44px;
@@ -47,7 +50,7 @@
     --chart-area: var(--charcoal-600);
     --chart-area-alt: var(--flame-600);
     --chart-stroke: var(--charcoal-400);
-    --chart-highlight: var(--flame-500);
+    --chart-highlight: var(--flame-200);
     --chart-label: var(--cream-50);
   }
 }
