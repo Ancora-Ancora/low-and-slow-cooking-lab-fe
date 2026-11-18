@@ -51,6 +51,9 @@ function stubApi(answers: Record<string, Search | (() => Promise<Search>)>) {
       return Response.json(animals);
     }
     if (path === "/api/catalog/search") {
+      if (url.searchParams.get("q") === "boom") {
+        return Response.json({ title: "Error", status: 500 }, { status: 500 });
+      }
       const a = answers[url.searchParams.get("q") ?? ""] ?? none;
       return Response.json(typeof a === "function" ? await a() : a);
     }
@@ -279,5 +282,50 @@ describe("CatalogSearch", () => {
     expect(
       screen.getByRole("link", { name: "Punta di petto · Manzo · Italiano" }),
     ).toBeInTheDocument();
+  });
+
+  it("hides the add offers while the new text is still being debounced", async () => {
+    stubApi({ pet: none });
+    renderAt("/animals");
+    const u = user();
+    const input = await openSearch();
+    await u.type(input, "pet");
+    await settle(300);
+    await settle(10);
+    expect(
+      screen.getAllByRole("button", { name: /Aggiungi «pet»/ }),
+    ).toHaveLength(2);
+    await u.type(input, "petto");
+    expect(screen.queryByRole("button", { name: /Aggiungi «/ })).toBeNull();
+  });
+
+  it("shows no results and no offers for text over 60 characters", async () => {
+    const fetchMock = stubApi({
+      pet: { exact: true, animals: [beef], cuts: [] },
+    });
+    renderAt("/animals");
+    const u = user();
+    const input = await openSearch();
+    await u.type(input, "pet");
+    await settle(300);
+    await settle(10);
+    expect(screen.getByRole("list", { name: "Risultati" })).toBeVisible();
+    await u.type(input, "x".repeat(61));
+    await settle(300);
+    await settle(10);
+    expect(screen.queryByRole("list", { name: "Risultati" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Aggiungi «/ })).toBeNull();
+    expect(searchCalls(fetchMock)).toEqual(["pet"]);
+  });
+
+  it("shows an inline error when the search fails", async () => {
+    stubApi({});
+    renderAt("/animals");
+    await user().type(await openSearch(), "boom");
+    await settle(300);
+    await settle(10);
+    expect(screen.getByRole("alert")).toHaveTextContent("Ricerca non riuscita");
+    expect(screen.getByLabelText("Cerca animali e tagli")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Aggiungi «/ })).toBeNull();
   });
 });

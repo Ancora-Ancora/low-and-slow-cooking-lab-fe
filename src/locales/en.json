@@ -71,7 +71,8 @@
       "addAnimal": "Add “{{name}}” as an animal",
       "addCut": "Add “{{name}}” as a cut",
       "pickChart": "Add to which chart?",
-      "results": "Results"
+      "results": "Results",
+      "error": "Search failed. Try again."
     }
   },
   "offline": {

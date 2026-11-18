@@ -71,7 +71,8 @@
       "addAnimal": "Aggiungi «{{name}}» come animale",
       "addCut": "Aggiungi «{{name}}» come taglio",
       "pickChart": "A quale schema aggiungerlo?",
-      "results": "Risultati"
+      "results": "Risultati",
+      "error": "Ricerca non riuscita. Riprova."
     }
   },
   "offline": {

@@ -51,6 +51,5 @@ export function useCatalogSearch(q: string): UseQueryResult<SearchResult> {
     queryFn: () => searchCatalog(q),
     enabled: q.length >= 1 && q.length <= SEARCH_MAX,
     placeholderData: keepPreviousData,
-    throwOnError: true,
   });
 }

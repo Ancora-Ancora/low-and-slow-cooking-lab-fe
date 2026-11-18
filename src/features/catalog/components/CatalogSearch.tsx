@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { useAnimals, useCatalogSearch } from "../hooks/useCatalog";
+import { SEARCH_MAX, useAnimals, useCatalogSearch } from "../hooks/useCatalog";
 import { useAddAnimal } from "../hooks/useCatalogMutations";
 import { useDebounced } from "../hooks/useDebounced";
 import { localName } from "../localName";
@@ -25,8 +25,12 @@ export function CatalogSearch() {
   const [picking, setPicking] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
-  const result = q === "" ? undefined : search.data;
-  const settled = result !== undefined && !search.isPlaceholderData;
+  const searchable = q.length >= 1 && q.length <= SEARCH_MAX;
+  const result = searchable ? search.data : undefined;
+  // Offers only for the text the results answer: not while it is still being
+  // debounced, and not while a previous result is kept during the next request.
+  const settled =
+    result !== undefined && !search.isPlaceholderData && text.trim() === q;
   const offer = settled && !result.exact;
 
   return (
@@ -69,6 +73,9 @@ export function CatalogSearch() {
             </li>
           ))}
         </ul>
+      )}
+      {searchable && search.isError && (
+        <p role="alert">{t("catalog.search.error")}</p>
       )}
       {offer && (
         <div className={styles.list}>
