@@ -15,14 +15,6 @@ const sprites = import.meta.glob<string>("./sprites/*.svg", {
   eager: true,
 });
 
-// Charts drawn in a later task (ei9.11).
-const pending = new Set([
-  "lamb-american",
-  "lamb-italian",
-  "chicken-american",
-  "chicken-italian",
-]);
-
 const chartAreas: Record<string, number[]> = areas;
 
 function colours(svg: string): string[] {
@@ -40,11 +32,6 @@ function expectDrawingRules(svg: string, viewBox: string) {
 describe("butcher chart drawings", () => {
   for (const [chartId, cuts] of Object.entries(chartAreas)) {
     const svg = charts[`./${chartId}.svg`];
-    if (pending.has(chartId) && svg === undefined) {
-      it.todo(`${chartId}.svg draws every area once`);
-      continue;
-    }
-
     it(`${chartId}.svg draws every area once`, () => {
       expect(svg).toBeDefined();
       expect(checkDrawing(svg, cuts)).toEqual({
@@ -60,12 +47,19 @@ describe("butcher chart drawings", () => {
     });
   }
 
+  it("has a file for every chart in catalog-areas.json", () => {
+    const missing = Object.keys(chartAreas).filter(
+      (id) => charts[`./${id}.svg`] === undefined,
+    );
+    expect(missing).toEqual([]);
+  });
+
   it("has no chart file outside catalog-areas.json", () => {
     const ids = Object.keys(charts).map((path) => path.slice(2, -4));
     expect(ids.filter((id) => !(id in chartAreas))).toEqual([]);
   });
 
-  for (const animal of ["beef", "pork"]) {
+  for (const animal of ["beef", "pork", "lamb", "chicken", "custom"]) {
     it(`sprites/${animal}.svg follows the drawing rules`, () => {
       const svg = sprites[`./sprites/${animal}.svg`];
       expect(svg).toBeDefined();
