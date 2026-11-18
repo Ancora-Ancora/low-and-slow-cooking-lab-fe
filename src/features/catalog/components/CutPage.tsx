@@ -4,6 +4,7 @@ import type { CutDetail } from "../api";
 import { useChart, useCut } from "../hooks/useCatalog";
 import { useDeleteCut, useRenameCut } from "../hooks/useCatalogMutations";
 import { localName } from "../localName";
+import { saveStyle } from "../styleChoice";
 import { ButcherChart } from "./ButcherChart";
 import { NameAction } from "./NameForm";
 import styles from "./CutPage.module.css";
@@ -13,10 +14,14 @@ function CutView({ cut }: { cut: CutDetail }) {
   const navigate = useNavigate();
   const { data: chart } = useChart(cut.chart.id);
   const rename = useRenameCut(cut.id);
-  const remove = useDeleteCut(
-    cut.id,
-    () => void navigate(`/animals/${cut.chart.animal.id}`, { replace: true }),
-  );
+  // The animal page opens the session's style: make it this cut's style.
+  const keepStyle = () => {
+    if (cut.chart.style) saveStyle(cut.chart.style.id);
+  };
+  const remove = useDeleteCut(cut.id, () => {
+    keepStyle();
+    void navigate(`/animals/${cut.chart.animal.id}`, { replace: true });
+  });
   const own = i18n.language.startsWith("it") ? "it" : "en";
   const other = own === "it" ? "en" : "it";
   const synonyms = [...cut.synonyms[own], ...cut.synonyms[other]];
@@ -60,7 +65,7 @@ function CutView({ cut }: { cut: CutDetail }) {
         <dd>{cut.number}</dd>
         <dt>{t("catalog.cut.animal")}</dt>
         <dd>
-          <Link to={`/animals/${cut.chart.animal.id}`}>
+          <Link to={`/animals/${cut.chart.animal.id}`} onClick={keepStyle}>
             {localName(cut.chart.animal.names, i18n.language)}
           </Link>
         </dd>

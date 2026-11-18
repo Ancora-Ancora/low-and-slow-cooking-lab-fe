@@ -48,7 +48,10 @@ function stubApi() {
   ];
   const cuts: Record<string, Cut[]> = {
     "beef-italian": [makeCut("beef-italian", 7, "Punta di petto")],
-    "beef-american": [makeCut("beef-american", 1, "Chuck")],
+    "beef-american": [
+      makeCut("beef-american", 1, "Chuck"),
+      makeCut("beef-american", 101, "Mio americano", true),
+    ],
     "a1b2-chart": [makeCut("a1b2-chart", 1, "Spalla", true)],
   };
   const chartOf: Record<string, (typeof animals)[number]> = {
@@ -350,5 +353,37 @@ describe("catalog editing", () => {
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/animals"),
     );
+  });
+
+  describe("leaving a cut for its animal", () => {
+    beforeEach(() => sessionStorage.clear());
+
+    it("opens the cut's style on the animal link", async () => {
+      stubApi();
+      const router = renderAt("/cuts/beef-american-1");
+      await screen.findByRole("heading", { name: "Chuck" });
+      await userEvent.click(screen.getByRole("link", { name: "Manzo" }));
+      expect(router.state.location.pathname).toBe("/animals/beef");
+      expect(
+        await screen.findByRole("radio", { name: "Americano" }),
+      ).toBeChecked();
+      const list = await screen.findByRole("list", { name: "Tagli" });
+      expect(await within(list).findByText(/Chuck/)).toBeInTheDocument();
+    });
+
+    it("opens the cut's style after a delete", async () => {
+      stubApi();
+      vi.stubGlobal("confirm", () => true);
+      const router = renderAt("/cuts/beef-american-101");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Elimina" }),
+      );
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname).toBe("/animals/beef"),
+      );
+      expect(
+        await screen.findByRole("radio", { name: "Americano" }),
+      ).toBeChecked();
+    });
   });
 });
