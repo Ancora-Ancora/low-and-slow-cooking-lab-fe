@@ -40,6 +40,10 @@
   "catalog": {
     "animals": {
       "title": "Animali"
+    },
+    "animal": {
+      "style": "Stile di macelleria",
+      "cuts": "Tagli"
     }
   },
   "offline": {

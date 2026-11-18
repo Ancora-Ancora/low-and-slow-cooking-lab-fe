@@ -40,6 +40,10 @@
   "catalog": {
     "animals": {
       "title": "Animals"
+    },
+    "animal": {
+      "style": "Butchery style",
+      "cuts": "Cuts"
     }
   },
   "offline": {
