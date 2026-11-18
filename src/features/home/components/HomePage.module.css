@@ -1,0 +1,21 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.page h2,
+.page p {
+  margin: 0;
+}
+
+.browse {
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}

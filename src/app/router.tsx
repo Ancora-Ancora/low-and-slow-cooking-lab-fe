@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { catalogRoutes } from "../features/catalog/routes";
 import { healthRoutes } from "../features/health/routes";
 import { homeRoutes } from "../features/home/routes";
 import { welcomeRoutes } from "../features/welcome/routes";
@@ -23,7 +24,7 @@ export function appRoutes(pages: RouteObject[]): RouteObject[] {
 }
 
 export const routes = appRoutes([
-  { element: <RequireUser />, children: homeRoutes },
+  { element: <RequireUser />, children: [...homeRoutes, ...catalogRoutes] },
   { element: <RedirectSignedIn />, children: welcomeRoutes },
   ...healthRoutes,
 ]);

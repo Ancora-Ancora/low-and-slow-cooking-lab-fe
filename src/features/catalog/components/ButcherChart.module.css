@@ -1,0 +1,18 @@
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart [role="link"] {
+  cursor: pointer;
+}
+
+.chart [role="link"]:focus-visible {
+  stroke: var(--chart-highlight);
+  stroke-width: 3;
+}
+
+.chart .highlight {
+  fill: var(--chart-highlight);
+}

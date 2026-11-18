@@ -34,7 +34,13 @@
   },
   "home": {
     "greeting": "Hello, {{name}}!",
-    "empty": "No cooks yet."
+    "empty": "No cooks yet.",
+    "browse": "Browse cuts"
+  },
+  "catalog": {
+    "animals": {
+      "title": "Animals"
+    }
   },
   "offline": {
     "title": "You're offline",

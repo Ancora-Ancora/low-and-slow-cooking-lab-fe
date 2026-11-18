@@ -34,7 +34,13 @@
   },
   "home": {
     "greeting": "Ciao, {{name}}!",
-    "empty": "Ancora nessuna cottura."
+    "empty": "Ancora nessuna cottura.",
+    "browse": "Sfoglia i tagli"
+  },
+  "catalog": {
+    "animals": {
+      "title": "Animali"
+    }
   },
   "offline": {
     "title": "Sei offline",
