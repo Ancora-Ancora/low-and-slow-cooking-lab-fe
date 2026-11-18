@@ -44,6 +44,12 @@
     "animal": {
       "style": "Butchery style",
       "cuts": "Cuts"
+    },
+    "cut": {
+      "number": "Number",
+      "animal": "Animal",
+      "style": "Butchery style",
+      "synonyms": "Synonyms"
     }
   },
   "offline": {

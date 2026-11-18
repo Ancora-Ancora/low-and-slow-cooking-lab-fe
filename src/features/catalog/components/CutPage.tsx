@@ -1,0 +1,71 @@
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useParams } from "react-router";
+import type { CutDetail } from "../api";
+import { useChart, useCut } from "../hooks/useCatalog";
+import { localName } from "../localName";
+import { ButcherChart } from "./ButcherChart";
+import styles from "./CutPage.module.css";
+
+function CutView({ cut }: { cut: CutDetail }) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { data: chart } = useChart(cut.chart.id);
+  const own = i18n.language.startsWith("it") ? "it" : "en";
+  const other = own === "it" ? "en" : "it";
+  const synonyms = [...cut.synonyms[own], ...cut.synonyms[other]];
+  const hasDrawing = cut.chart.style !== null;
+  const showChart = hasDrawing && (cut.has_area || cut.parts.length > 0);
+  const highlight = cut.has_area
+    ? [cut.number]
+    : (chart?.cuts ?? [])
+        .filter((c) => cut.parts.includes(c.id))
+        .map((c) => c.number);
+
+  return (
+    <section>
+      <h2>{localName(cut.names, i18n.language)}</h2>
+      <dl className={styles.facts}>
+        <dt>{t("catalog.cut.number")}</dt>
+        <dd>{cut.number}</dd>
+        <dt>{t("catalog.cut.animal")}</dt>
+        <dd>
+          <Link to={`/animals/${cut.chart.animal.id}`}>
+            {localName(cut.chart.animal.names, i18n.language)}
+          </Link>
+        </dd>
+        {cut.chart.style && (
+          <>
+            <dt>{t("catalog.cut.style")}</dt>
+            <dd>{localName(cut.chart.style.names, i18n.language)}</dd>
+          </>
+        )}
+      </dl>
+      {synonyms.length > 0 && (
+        <>
+          <h3>{t("catalog.cut.synonyms")}</h3>
+          <ul>
+            {synonyms.map((s, i) => (
+              <li key={`${i}-${s}`}>{s}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {showChart && chart && (
+        <ButcherChart
+          chartId={chart.id}
+          cuts={chart.cuts}
+          highlight={highlight}
+          onSelect={(cutId) => void navigate(`/cuts/${cutId}`)}
+        />
+      )}
+    </section>
+  );
+}
+
+/** `/cuts/:cutId`: the cut's facts, synonyms and its place on the chart. */
+export function CutPage() {
+  const { cutId = "" } = useParams();
+  const { data: cut } = useCut(cutId);
+  if (!cut) return null;
+  return <CutView key={cut.id} cut={cut} />;
+}

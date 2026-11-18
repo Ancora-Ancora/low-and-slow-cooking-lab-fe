@@ -44,6 +44,12 @@
     "animal": {
       "style": "Stile di macelleria",
       "cuts": "Tagli"
+    },
+    "cut": {
+      "number": "Numero",
+      "animal": "Animale",
+      "style": "Stile di macelleria",
+      "synonyms": "Sinonimi"
     }
   },
   "offline": {
