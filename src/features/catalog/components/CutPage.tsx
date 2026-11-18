@@ -28,9 +28,9 @@ function CutView({ cut }: { cut: CutDetail }) {
         .filter((c) => cut.parts.includes(c.id))
         .map((c) => c.number);
 
-  async function removeCut() {
+  function removeCut() {
     if (!window.confirm(t("catalog.edit.confirmDeleteCut"))) return;
-    await remove.mutateAsync();
+    remove.mutate();
   }
 
   return (
@@ -47,10 +47,12 @@ function CutView({ cut }: { cut: CutDetail }) {
           <button
             type="button"
             className={styles.action}
-            onClick={() => void removeCut()}
+            disabled={remove.isPending}
+            onClick={removeCut}
           >
             {t("catalog.edit.delete")}
           </button>
+          {remove.isError && <p role="alert">{t("catalog.edit.error")}</p>}
         </div>
       )}
       <dl className={styles.facts}>

@@ -272,6 +272,46 @@ describe("catalog editing", () => {
     expect(within(list).queryAllByRole("listitem")).toHaveLength(0);
   });
 
+  it("shows an error and stays when a delete fails", async () => {
+    const fetchMock = stubApi();
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((request: Request) =>
+      request.method === "DELETE"
+        ? Promise.resolve(
+            Response.json({ title: "Boom", status: 500 }, { status: 500 }),
+          )
+        : base(request),
+    );
+    vi.stubGlobal("confirm", () => true);
+    const router = renderAt("/cuts/a1b2-chart-1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Elimina" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Qualcosa è andato storto",
+    );
+    expect(router.state.location.pathname).toBe("/cuts/a1b2-chart-1");
+    expect(screen.getByRole("button", { name: "Elimina" })).toBeEnabled();
+  });
+
+  it("disables Delete while the request is pending", async () => {
+    const fetchMock = stubApi();
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((request: Request) =>
+      request.method === "DELETE"
+        ? new Promise<Response>(() => {})
+        : base(request),
+    );
+    vi.stubGlobal("confirm", () => true);
+    renderAt("/cuts/a1b2-chart-1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Elimina" }),
+    );
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Elimina" })).toBeDisabled(),
+    );
+  });
+
   it("keeps the cut when the confirmation is declined", async () => {
     const fetchMock = stubApi();
     vi.stubGlobal("confirm", () => false);

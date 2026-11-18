@@ -30,6 +30,7 @@ function AnimalView({ animal }: { animal: Animal }) {
   const rename = useRenameAnimal(animal.id);
   const remove = useDeleteAnimal(
     animal.id,
+    animal.charts.map((c) => c.id),
     () => void navigate("/animals", { replace: true }),
   );
   const choices = animal.charts.filter((c) => c.style !== null);
@@ -39,9 +40,9 @@ function AnimalView({ animal }: { animal: Animal }) {
     setStored(style);
   }
 
-  async function removeAnimal() {
+  function removeAnimal() {
     if (!window.confirm(t("catalog.edit.confirmDeleteAnimal"))) return;
-    await remove.mutateAsync();
+    remove.mutate();
   }
 
   return (
@@ -58,10 +59,12 @@ function AnimalView({ animal }: { animal: Animal }) {
           <button
             type="button"
             className={styles.action}
-            onClick={() => void removeAnimal()}
+            disabled={remove.isPending}
+            onClick={removeAnimal}
           >
             {t("catalog.edit.delete")}
           </button>
+          {remove.isError && <p role="alert">{t("catalog.edit.error")}</p>}
         </div>
       )}
       {choices.length > 1 && (

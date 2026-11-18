@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   addAnimal,
@@ -44,26 +45,52 @@ export function useRenameCut(id: string) {
   });
 }
 
-// A delete leaves its page before the refetch: the deleted page would
-// otherwise refetch its own 404. `leave` navigates away once the delete is done.
-export function useDeleteAnimal(id: string, leave: () => void) {
-  const invalidate = useInvalidate();
+// A delete leaves its page; only once that page has unmounted are the
+// entity's own queries dropped and the rest refreshed, so the page being left
+// can never refetch its own 404. `leave` navigates away.
+function useDelete(
+  remove: () => Promise<void>,
+  leave: () => void,
+  keys: (readonly unknown[])[],
+) {
+  const queryClient = useQueryClient();
+  const deleted = useRef(false);
+  const latest = useRef({ keys, queryClient });
+  useEffect(() => {
+    latest.current = { keys, queryClient };
+  });
+  useEffect(
+    () => () => {
+      if (!deleted.current) return;
+      const { keys: dropped, queryClient: client } = latest.current;
+      for (const queryKey of dropped) client.removeQueries({ queryKey });
+      void client.invalidateQueries({ queryKey: CATALOG_QUERY_KEY });
+    },
+    [],
+  );
   return useMutation({
     mutationFn: async () => {
-      await deleteAnimal(id);
+      await remove();
+      deleted.current = true;
       leave();
     },
-    onSuccess: () => void invalidate(),
   });
 }
 
+export function useDeleteAnimal(
+  id: string,
+  chartIds: string[],
+  leave: () => void,
+) {
+  return useDelete(
+    () => deleteAnimal(id),
+    leave,
+    chartIds.map((c) => [...CATALOG_QUERY_KEY, "chart", c]),
+  );
+}
+
 export function useDeleteCut(id: string, leave: () => void) {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: async () => {
-      await deleteCut(id);
-      leave();
-    },
-    onSuccess: () => void invalidate(),
-  });
+  return useDelete(() => deleteCut(id), leave, [
+    [...CATALOG_QUERY_KEY, "cut", id],
+  ]);
 }
