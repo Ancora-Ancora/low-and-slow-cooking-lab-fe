@@ -13,6 +13,16 @@ import {
   type Chart,
   type CutDetail,
 } from "../api";
+import { ApiError } from "../../../shared/api/errors";
+
+/**
+ * Every error but a 401 reaches `RouteError`. A 401 means the session is
+ * gone: the query cache clears `["me"]` and `RequireUser` shows the welcome
+ * page instead.
+ */
+function throwUnlessSignedOut(error: Error): boolean {
+  return !(error instanceof ApiError && error.status === 401);
+}
 
 /** Prefix of every catalog query; adds, renames and deletes invalidate it. */
 export const CATALOG_QUERY_KEY = ["catalog"] as const;
@@ -21,7 +31,7 @@ export function useAnimals(): UseQueryResult<Animal[]> {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, "animals"],
     queryFn: listAnimals,
-    throwOnError: true,
+    throwOnError: throwUnlessSignedOut,
   });
 }
 
@@ -29,7 +39,7 @@ export function useChart(id: string): UseQueryResult<Chart> {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, "chart", id],
     queryFn: () => getChart(id),
-    throwOnError: true,
+    throwOnError: throwUnlessSignedOut,
   });
 }
 
@@ -37,7 +47,7 @@ export function useCut(id: string): UseQueryResult<CutDetail> {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, "cut", id],
     queryFn: () => getCut(id),
-    throwOnError: true,
+    throwOnError: throwUnlessSignedOut,
   });
 }
 
