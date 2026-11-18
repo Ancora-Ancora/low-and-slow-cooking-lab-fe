@@ -1,26 +1,20 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ApiError } from "../../../shared/api/errors";
+import { failureOf, type Failure } from "./failure";
 import styles from "./NameForm.module.css";
 
-type Failure =
-  | { kind: "exists"; to: string | null }
-  | { kind: "invalid" }
-  | { kind: "error" };
-
-function failureOf(error: unknown): Failure {
-  if (error instanceof ApiError && error.status === 409) {
-    const existing = error.existing;
-    const to = existing
-      ? `/${existing.kind === "animal" ? "animals" : "cuts"}/${existing.id}`
-      : null;
-    return { kind: "exists", to };
-  }
-  if (error instanceof ApiError && error.status === 422) {
-    return { kind: "invalid" };
-  }
-  return { kind: "error" };
+/** The alert for a failed add or rename; a conflict links to the existing item. */
+export function FailureNotice({ failure }: { failure: Failure }) {
+  const { t } = useTranslation();
+  return (
+    <p role="alert" className={styles.error}>
+      {t(`catalog.edit.${failure.kind}`)}{" "}
+      {failure.kind === "exists" && failure.to && (
+        <Link to={failure.to}>{t("catalog.edit.open")}</Link>
+      )}
+    </p>
+  );
 }
 
 interface NameFormProps<T> {
@@ -73,14 +67,7 @@ export function NameForm<T>({
         required
         onChange={(e) => setValue(e.target.value)}
       />
-      {failure && (
-        <p role="alert" className={styles.error}>
-          {t(`catalog.edit.${failure.kind}`)}{" "}
-          {failure.kind === "exists" && failure.to && (
-            <Link to={failure.to}>{t("catalog.edit.open")}</Link>
-          )}
-        </p>
-      )}
+      {failure && <FailureNotice failure={failure} />}
       <div className={styles.actions}>
         <button type="submit" disabled={pending} className={styles.button}>
           {t("catalog.edit.save")}

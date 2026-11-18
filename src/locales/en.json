@@ -65,6 +65,13 @@
       "delete": "Delete",
       "confirmDeleteCut": "Delete this cut?",
       "confirmDeleteAnimal": "Delete this animal and all its cuts?"
+    },
+    "search": {
+      "label": "Search animals and cuts",
+      "addAnimal": "Add “{{name}}” as an animal",
+      "addCut": "Add “{{name}}” as a cut",
+      "pickChart": "Add to which chart?",
+      "results": "Results"
     }
   },
   "offline": {

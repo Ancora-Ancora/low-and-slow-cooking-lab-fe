@@ -5,6 +5,7 @@ import { useAddAnimal } from "../hooks/useCatalogMutations";
 import { localName } from "../localName";
 import { AnimalSprite } from "./AnimalSprite";
 import styles from "./AnimalsPage.module.css";
+import { CatalogSearch } from "./CatalogSearch";
 import { NameAction } from "./NameForm";
 
 /** `/animals`: every animal the user can see, in the order the be gives. */
@@ -16,6 +17,7 @@ export function AnimalsPage() {
   return (
     <section>
       <h2>{t("catalog.animals.title")}</h2>
+      <CatalogSearch />
       {animals && (
         <ul className={styles.grid}>
           {animals.map((animal) => (

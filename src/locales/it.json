@@ -65,6 +65,13 @@
       "delete": "Elimina",
       "confirmDeleteCut": "Eliminare questo taglio?",
       "confirmDeleteAnimal": "Eliminare questo animale e tutti i suoi tagli?"
+    },
+    "search": {
+      "label": "Cerca animali e tagli",
+      "addAnimal": "Aggiungi «{{name}}» come animale",
+      "addCut": "Aggiungi «{{name}}» come taglio",
+      "pickChart": "A quale schema aggiungerlo?",
+      "results": "Risultati"
     }
   },
   "offline": {
