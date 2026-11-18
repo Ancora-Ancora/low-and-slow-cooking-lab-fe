@@ -50,6 +50,21 @@
       "animal": "Animale",
       "style": "Stile di macelleria",
       "synonyms": "Sinonimi"
+    },
+    "edit": {
+      "name": "Nome",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "exists": "Esiste già un elemento con questo nome.",
+      "open": "Aprilo",
+      "invalid": "Questo nome non è valido.",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "addAnimal": "Aggiungi animale",
+      "addCut": "Aggiungi taglio",
+      "rename": "Rinomina",
+      "delete": "Elimina",
+      "confirmDeleteCut": "Eliminare questo taglio?",
+      "confirmDeleteAnimal": "Eliminare questo animale e tutti i suoi tagli?"
     }
   },
   "offline": {

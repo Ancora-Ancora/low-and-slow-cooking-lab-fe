@@ -50,6 +50,21 @@
       "animal": "Animal",
       "style": "Butchery style",
       "synonyms": "Synonyms"
+    },
+    "edit": {
+      "name": "Name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "exists": "This name already exists.",
+      "open": "Open it",
+      "invalid": "This name is not valid.",
+      "error": "Something went wrong. Try again.",
+      "addAnimal": "Add animal",
+      "addCut": "Add cut",
+      "rename": "Rename",
+      "delete": "Delete",
+      "confirmDeleteCut": "Delete this cut?",
+      "confirmDeleteAnimal": "Delete this animal and all its cuts?"
     }
   },
   "offline": {

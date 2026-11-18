@@ -4,11 +4,17 @@ import { useNavigate, useParams } from "react-router";
 import { ApiError } from "../../../shared/api/errors";
 import type { Animal } from "../api";
 import { useAnimals, useChart } from "../hooks/useCatalog";
+import {
+  useAddCut,
+  useDeleteAnimal,
+  useRenameAnimal,
+} from "../hooks/useCatalogMutations";
 import { localName } from "../localName";
 import { readStyle, saveStyle } from "../styleChoice";
 import styles from "./AnimalPage.module.css";
 import { ButcherChart } from "./ButcherChart";
 import { CutList } from "./CutList";
+import { NameAction } from "./NameForm";
 
 function AnimalView({ animal }: { animal: Animal }) {
   const { t, i18n } = useTranslation();
@@ -20,6 +26,12 @@ function AnimalView({ animal }: { animal: Animal }) {
     animal.charts.find((chart) => chart.style?.id === preferred) ??
     animal.charts[0];
   const { data: chart } = useChart(ref.id);
+  const addCut = useAddCut(ref.id);
+  const rename = useRenameAnimal(animal.id);
+  const remove = useDeleteAnimal(
+    animal.id,
+    () => void navigate("/animals", { replace: true }),
+  );
   const choices = animal.charts.filter((c) => c.style !== null);
 
   function choose(style: string) {
@@ -27,9 +39,31 @@ function AnimalView({ animal }: { animal: Animal }) {
     setStored(style);
   }
 
+  async function removeAnimal() {
+    if (!window.confirm(t("catalog.edit.confirmDeleteAnimal"))) return;
+    await remove.mutateAsync();
+  }
+
   return (
     <section>
       <h2>{localName(animal.names, i18n.language)}</h2>
+      {animal.custom && (
+        <div className={styles.actions}>
+          <NameAction
+            button={t("catalog.edit.rename")}
+            initial={localName(animal.names, i18n.language)}
+            onSubmit={rename.mutateAsync}
+            onDone={() => undefined}
+          />
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => void removeAnimal()}
+          >
+            {t("catalog.edit.delete")}
+          </button>
+        </div>
+      )}
       {choices.length > 1 && (
         <div
           role="radiogroup"
@@ -59,6 +93,11 @@ function AnimalView({ animal }: { animal: Animal }) {
             />
           )}
           <CutList cuts={chart.cuts} />
+          <NameAction
+            button={t("catalog.edit.addCut")}
+            onSubmit={addCut.mutateAsync}
+            onDone={() => undefined}
+          />
         </>
       )}
     </section>

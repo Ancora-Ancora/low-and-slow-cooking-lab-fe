@@ -2,14 +2,21 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import type { CutDetail } from "../api";
 import { useChart, useCut } from "../hooks/useCatalog";
+import { useDeleteCut, useRenameCut } from "../hooks/useCatalogMutations";
 import { localName } from "../localName";
 import { ButcherChart } from "./ButcherChart";
+import { NameAction } from "./NameForm";
 import styles from "./CutPage.module.css";
 
 function CutView({ cut }: { cut: CutDetail }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { data: chart } = useChart(cut.chart.id);
+  const rename = useRenameCut(cut.id);
+  const remove = useDeleteCut(
+    cut.id,
+    () => void navigate(`/animals/${cut.chart.animal.id}`, { replace: true }),
+  );
   const own = i18n.language.startsWith("it") ? "it" : "en";
   const other = own === "it" ? "en" : "it";
   const synonyms = [...cut.synonyms[own], ...cut.synonyms[other]];
@@ -21,9 +28,31 @@ function CutView({ cut }: { cut: CutDetail }) {
         .filter((c) => cut.parts.includes(c.id))
         .map((c) => c.number);
 
+  async function removeCut() {
+    if (!window.confirm(t("catalog.edit.confirmDeleteCut"))) return;
+    await remove.mutateAsync();
+  }
+
   return (
     <section>
       <h2>{localName(cut.names, i18n.language)}</h2>
+      {cut.custom && (
+        <div className={styles.actions}>
+          <NameAction
+            button={t("catalog.edit.rename")}
+            initial={localName(cut.names, i18n.language)}
+            onSubmit={rename.mutateAsync}
+            onDone={() => undefined}
+          />
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => void removeCut()}
+          >
+            {t("catalog.edit.delete")}
+          </button>
+        </div>
+      )}
       <dl className={styles.facts}>
         <dt>{t("catalog.cut.number")}</dt>
         <dd>{cut.number}</dd>
