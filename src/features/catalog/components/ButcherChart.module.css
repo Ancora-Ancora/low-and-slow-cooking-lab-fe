@@ -9,8 +9,8 @@
 }
 
 .chart [role="link"]:focus-visible {
-  stroke: var(--chart-highlight);
-  stroke-width: 3;
+  stroke: var(--color-focus);
+  stroke-width: 4;
 }
 
 /* While some areas are highlighted, every other area is dimmed. */

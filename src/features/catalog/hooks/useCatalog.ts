@@ -35,10 +35,15 @@ export function useAnimals(): UseQueryResult<Animal[]> {
   });
 }
 
-export function useChart(id: string): UseQueryResult<Chart> {
+/** The chart `id`; `enabled: false` keeps it from being fetched. */
+export function useChart(
+  id: string,
+  { enabled = true }: { enabled?: boolean } = {},
+): UseQueryResult<Chart> {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, "chart", id],
     queryFn: () => getChart(id),
+    enabled,
     throwOnError: throwUnlessSignedOut,
   });
 }

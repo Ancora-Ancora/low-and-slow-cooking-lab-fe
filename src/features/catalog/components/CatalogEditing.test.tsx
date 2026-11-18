@@ -198,6 +198,15 @@ describe("catalog editing", () => {
     expect(screen.queryByLabelText("Nome")).toBeNull();
   });
 
+  it("puts the focus in the name field when the form opens", async () => {
+    stubApi();
+    renderAt("/animals/beef");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aggiungi taglio" }),
+    );
+    expect(screen.getByLabelText("Nome")).toHaveFocus();
+  });
+
   it("does not submit an empty name", async () => {
     const fetchMock = stubApi();
     renderAt("/animals/beef");

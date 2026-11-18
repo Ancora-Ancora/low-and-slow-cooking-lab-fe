@@ -19,4 +19,5 @@ a {
 a {
   display: inline-flex;
   align-items: center;
+  color: var(--color-link);
 }

@@ -162,6 +162,18 @@ describe("CutPage", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  it("does not fetch the chart when it shows none", async () => {
+    stubApi();
+    renderAt("/cuts/beef-null-1");
+    await screen.findByRole("heading", { name: "Mio" });
+    const paths = vi
+      .mocked(fetch)
+      .mock.calls.map(([r]) => new URL((r as Request).url).pathname);
+    expect(paths.filter((p) => p.startsWith("/api/catalog/charts/"))).toEqual(
+      [],
+    );
+  });
+
   it("shows the error page with 404 for an unknown cut", async () => {
     stubApi();
     renderAt("/cuts/nope");

@@ -65,6 +65,8 @@ export function NameForm<T>({
         value={value}
         maxLength={60}
         required
+        // The form opens on a tap that asked for it: typing starts at once.
+        autoFocus
         onChange={(e) => setValue(e.target.value)}
       />
       {failure && <FailureNotice failure={failure} />}

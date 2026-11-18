@@ -24,6 +24,7 @@ function colours(svg: string): string[] {
 function expectDrawingRules(svg: string, viewBox: string) {
   expect(svg).toContain(`viewBox="${viewBox}"`);
   expect(svg).not.toMatch(/<text|<script|<image|style=|href=|<style/);
+  expect(svg).not.toMatch(/\son[a-z]+\s*=/);
   for (const value of colours(svg)) {
     expect(value).toMatch(/^(none|var\(--chart-[a-z-]+\))$/);
   }
@@ -46,6 +47,15 @@ describe("butcher chart drawings", () => {
       expect(svg).toMatch(/<path class="outline"/);
     });
   }
+
+  it("rejects a drawing with an event-handler attribute", () => {
+    for (const svg of [
+      '<svg viewBox="0 0 64 64"><path onload="x()"/></svg>',
+      '<svg viewBox="0 0 64 64" onclick = "x()"></svg>',
+    ]) {
+      expect(() => expectDrawingRules(svg, "0 0 64 64")).toThrow();
+    }
+  });
 
   it("has a file for every chart in catalog-areas.json", () => {
     const missing = Object.keys(chartAreas).filter(

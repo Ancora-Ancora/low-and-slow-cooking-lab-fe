@@ -24,6 +24,7 @@
   --color-accent-contrast: var(--charcoal-900);
   --color-border: var(--cream-300);
   --color-focus: var(--ember-700);
+  --color-link: var(--ember-700);
 
   /* Chart tokens (light) */
   --chart-area: var(--cream-400);
@@ -46,6 +47,7 @@
     --color-accent-contrast: var(--charcoal-900);
     --color-border: var(--charcoal-600);
     --color-focus: var(--flame-500);
+    --color-link: var(--flame-500);
 
     --chart-area: var(--charcoal-600);
     --chart-area-alt: var(--flame-600);

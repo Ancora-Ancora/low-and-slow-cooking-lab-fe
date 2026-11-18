@@ -5,6 +5,13 @@
   margin: 0 0 1rem;
 }
 
+.facts dt,
+.facts dd {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
 .facts dt {
   opacity: 0.7;
 }

@@ -12,7 +12,6 @@ import styles from "./CutPage.module.css";
 function CutView({ cut }: { cut: CutDetail }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { data: chart } = useChart(cut.chart.id);
   const rename = useRenameCut(cut.id);
   // The animal page opens the session's style: make it this cut's style.
   const keepStyle = () => {
@@ -27,6 +26,7 @@ function CutView({ cut }: { cut: CutDetail }) {
   const synonyms = [...cut.synonyms[own], ...cut.synonyms[other]];
   const hasDrawing = cut.chart.style !== null;
   const showChart = hasDrawing && (cut.has_area || cut.parts.length > 0);
+  const { data: chart } = useChart(cut.chart.id, { enabled: showChart });
   const highlight = cut.has_area
     ? [cut.number]
     : (chart?.cuts ?? [])

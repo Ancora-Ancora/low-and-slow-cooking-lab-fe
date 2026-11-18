@@ -229,6 +229,31 @@ describe("CatalogSearch", () => {
     expect(router.state.location.pathname).toBe("/cuts/new-cut");
   });
 
+  it("disables every chart choice while one add is pending", async () => {
+    const fetchMock = stubApi({});
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((request: Request) =>
+      request.method === "POST"
+        ? new Promise<Response>(() => {})
+        : base(request),
+    );
+    renderAt("/animals");
+    const u = user();
+    await u.type(await openSearch(), "spider steak");
+    await settle(300);
+    await settle(10);
+    await u.click(
+      screen.getByRole("button", {
+        name: "Aggiungi «spider steak» come taglio",
+      }),
+    );
+    await u.click(screen.getByRole("button", { name: "Manzo · Americano" }));
+    await settle(10);
+    for (const name of ["Manzo · Italiano", "Manzo · Americano", "Cinghiale"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+  });
+
   it("links to the existing cut when adding hits a conflict", async () => {
     stubApi({});
     renderAt("/animals");

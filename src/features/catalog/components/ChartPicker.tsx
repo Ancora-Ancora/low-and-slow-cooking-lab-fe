@@ -18,6 +18,8 @@ interface ChartPickerProps {
 export function ChartPicker({ animals, name, onDone }: ChartPickerProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<Failure | null>(null);
+  // One add at a time: while it runs, every choice is disabled.
+  const [pending, setPending] = useState(false);
   return (
     <div>
       <p className={styles.hint}>{t("catalog.search.pickChart")}</p>
@@ -34,6 +36,8 @@ export function ChartPicker({ animals, name, onDone }: ChartPickerProps) {
                   chartId={chart.id}
                   label={label}
                   name={name}
+                  pending={pending}
+                  onPending={setPending}
                   onDone={onDone}
                   onFailure={setFailure}
                 />
@@ -51,6 +55,8 @@ function ChartChoice(props: {
   chartId: string;
   label: string;
   name: string;
+  pending: boolean;
+  onPending: (pending: boolean) => void;
   onDone: (cut: CutDetail) => void;
   onFailure: (failure: Failure) => void;
 }) {
@@ -59,13 +65,13 @@ function ChartChoice(props: {
     <button
       type="button"
       className={styles.button}
-      disabled={add.isPending}
+      disabled={props.pending}
       onClick={() => {
-        add
-          .mutateAsync(props.name)
-          .then(props.onDone, (error: unknown) =>
-            props.onFailure(failureOf(error)),
-          );
+        props.onPending(true);
+        add.mutateAsync(props.name).then(props.onDone, (error: unknown) => {
+          props.onPending(false);
+          props.onFailure(failureOf(error));
+        });
       }}
     >
       {props.label}
