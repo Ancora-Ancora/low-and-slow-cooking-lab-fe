@@ -18,19 +18,26 @@ const ORDERS = [
 ] as const satisfies readonly (readonly [CookListOrder, string])[];
 
 const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_MAX = 60;
 
 export function CooksHomePage() {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState(readOrder);
   const searchId = useId();
   const [text, setText] = useState("");
-  const [animal, setAnimal] = useState<string>();
+  const [chosenAnimal, setAnimal] = useState<string>();
   const [method, setMethod] = useState<string>();
-  const q = useDebounced(text, SEARCH_DEBOUNCE_MS).trim() || undefined;
+  const q =
+    useDebounced(text, SEARCH_DEBOUNCE_MS).trim().slice(0, SEARCH_MAX).trim() ||
+    undefined;
+  const facets = useCookFacets();
+  // An animal the facets no longer list has no name to show: drop it.
+  const animal = facets.data?.animals.some((a) => a.id === chosenAnimal)
+    ? chosenAnimal
+    : undefined;
   const params = { order, q, animal, method };
   const filtered = hasFilter(params);
   const cooks = useCooks(params);
-  const facets = useCookFacets();
 
   function choose(next: CookListOrder) {
     setOrder(next);
@@ -58,6 +65,7 @@ export function CooksHomePage() {
         <input
           id={searchId}
           type="search"
+          maxLength={SEARCH_MAX}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

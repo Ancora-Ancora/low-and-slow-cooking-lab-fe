@@ -14,6 +14,12 @@ type Props = {
 export function CookFilters({ facets, animal, method, onChange }: Props) {
   const { t, i18n } = useTranslation();
   if (!facets) return null;
+  // A chosen method the facets no longer list stays as a pressed chip, so the
+  // filter can always be seen and cleared.
+  const methods =
+    method && !facets.methods.includes(method)
+      ? [...facets.methods, method]
+      : facets.methods;
   const toggle = (current: string | undefined, value: string) =>
     current === value ? undefined : value;
   return (
@@ -37,13 +43,13 @@ export function CookFilters({ facets, animal, method, onChange }: Props) {
           ))}
         </div>
       )}
-      {facets.methods.length > 0 && (
+      {methods.length > 0 && (
         <div
           role="group"
           aria-label={t("cooks.home.filter.method")}
           className={styles.chips}
         >
-          {facets.methods.map((m) => (
+          {methods.map((m) => (
             <button
               key={m}
               type="button"

@@ -245,5 +245,18 @@ describe("CooksHomePage", () => {
       expect(screen.getByText("Nessuna cottura corrisponde.")).toBeVisible();
       expect(screen.queryByText("Ancora nessuna cottura.")).toBeNull();
     });
+
+    it("never sends a search text over 60 characters", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt();
+      await settle(10);
+      const box = screen.getByRole("searchbox", { name: "Cerca" });
+      expect(box).toHaveAttribute("maxlength", "60");
+      fireEvent.change(box, { target: { value: "x".repeat(70) } });
+      await settle(400);
+      const sent = listUrls(fetchMock).map((u) => u.searchParams.get("q"));
+      expect(sent.every((q) => q === null || q.length <= 60)).toBe(true);
+      expect(lastList(fetchMock).get("q")).toBe("x".repeat(60));
+    });
   });
 });
