@@ -1,0 +1,25 @@
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart [role="link"] {
+  cursor: pointer;
+}
+
+.chart [role="link"]:focus-visible {
+  stroke: var(--color-focus);
+  stroke-width: 4;
+}
+
+/* While some areas are highlighted, every other area is dimmed. */
+.dimmed [data-cut]:not(.highlight) {
+  fill: var(--chart-area);
+}
+
+.chart .highlight {
+  fill: var(--chart-highlight);
+  stroke: var(--chart-stroke);
+  stroke-width: 2.5;
+}

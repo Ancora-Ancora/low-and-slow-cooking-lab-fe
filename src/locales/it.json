@@ -34,7 +34,46 @@
   },
   "home": {
     "greeting": "Ciao, {{name}}!",
-    "empty": "Ancora nessuna cottura."
+    "empty": "Ancora nessuna cottura.",
+    "browse": "Sfoglia i tagli"
+  },
+  "catalog": {
+    "animals": {
+      "title": "Animali"
+    },
+    "animal": {
+      "style": "Stile di macelleria",
+      "cuts": "Tagli"
+    },
+    "cut": {
+      "number": "Numero",
+      "animal": "Animale",
+      "style": "Stile di macelleria",
+      "synonyms": "Sinonimi"
+    },
+    "edit": {
+      "name": "Nome",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "exists": "Esiste già un elemento con questo nome.",
+      "open": "Aprilo",
+      "invalid": "Questo nome non è valido.",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "addAnimal": "Aggiungi animale",
+      "addCut": "Aggiungi taglio",
+      "rename": "Rinomina",
+      "delete": "Elimina",
+      "confirmDeleteCut": "Eliminare questo taglio?",
+      "confirmDeleteAnimal": "Eliminare questo animale e tutti i suoi tagli?"
+    },
+    "search": {
+      "label": "Cerca animali e tagli",
+      "addAnimal": "Aggiungi «{{name}}» come animale",
+      "addCut": "Aggiungi «{{name}}» come taglio",
+      "pickChart": "A quale schema aggiungerlo?",
+      "results": "Risultati",
+      "error": "Ricerca non riuscita. Riprova."
+    }
   },
   "offline": {
     "title": "Sei offline",

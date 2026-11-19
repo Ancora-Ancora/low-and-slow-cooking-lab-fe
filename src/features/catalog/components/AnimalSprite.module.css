@@ -1,0 +1,11 @@
+.sprite {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+}
+
+.sprite svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

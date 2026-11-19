@@ -11,6 +11,8 @@
     "gen:api": "node scripts/gen-api.mjs",
     "gen:icons": "pwa-assets-generator",
     "gen:api:check": "node scripts/gen-api.mjs --check",
+    "gen:catalog": "node scripts/gen-catalog.mjs",
+    "gen:catalog:check": "node scripts/gen-catalog.mjs --check",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
