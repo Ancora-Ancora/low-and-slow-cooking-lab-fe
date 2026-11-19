@@ -8,6 +8,9 @@ export type WakeLockState =
   | "unavailable"
   | "off";
 
+// A touch `pointerdown` grants no transient activation, `pointerup` does.
+const TAP_EVENTS = ["pointerdown", "pointerup", "keydown"] as const;
+
 type Controller = { setOn: (on: boolean) => void; dispose: () => void };
 
 /**
@@ -23,7 +26,6 @@ function createController(
 ): Controller {
   let disposed = false;
   let off = false;
-  let blocked = false; // `unavailable`: only the toggle asks again
   let pending = false;
   let sentinel: WakeLockSentinel | null = null;
 
@@ -32,14 +34,12 @@ function createController(
   }
 
   function stopWaitingForTap() {
-    document.removeEventListener("pointerdown", onTap);
-    document.removeEventListener("keydown", onTap);
+    for (const type of TAP_EVENTS) document.removeEventListener(type, onTap);
   }
 
   function waitForTap() {
     // The same function object is not added twice.
-    document.addEventListener("pointerdown", onTap);
-    document.addEventListener("keydown", onTap);
+    for (const type of TAP_EVENTS) document.addEventListener(type, onTap);
     set("waiting-for-tap");
   }
 
@@ -60,9 +60,7 @@ function createController(
 
   async function request(afterTap: boolean) {
     if (disposed || off || pending || sentinel) return;
-    if (blocked && !afterTap) return;
     pending = true;
-    blocked = false;
     set("requesting");
     try {
       const granted = await lock.request("screen");
@@ -80,7 +78,6 @@ function createController(
       pending = false;
       if (disposed || off) return;
       if (afterTap) {
-        blocked = true;
         stopWaitingForTap();
         set("unavailable");
       } else {
@@ -109,7 +106,6 @@ function createController(
         void request(true);
       } else {
         off = true;
-        blocked = false;
         stopWaitingForTap();
         releaseSentinel();
         set("off");

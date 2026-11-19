@@ -176,6 +176,87 @@ describe("useWakeLock", () => {
     await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
   });
 
+  it("requests again on visible from unavailable and waits for a tap if refused", async () => {
+    const { request, outcomes } = installWakeLock([
+      "refuse",
+      "refuse",
+      "refuse",
+    ]);
+    const { result } = mount();
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+    act(() => {
+      document.dispatchEvent(new Event("pointerdown"));
+    });
+    await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
+    request.mockClear();
+    outcomes.push("refuse");
+    act(() => setVisibility("visible"));
+    expect(request).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+  });
+
+  it("becomes active when the visible request from unavailable resolves", async () => {
+    const { request } = installWakeLock(["refuse", "refuse", "refuse"]);
+    const { result } = mount();
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+    act(() => {
+      document.dispatchEvent(new Event("pointerdown"));
+    });
+    await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
+    request.mockClear();
+    act(() => setVisibility("visible"));
+    expect(request).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(result.current.state).toBe("active"));
+  });
+
+  it("accepts a pointerup alone as the tap", async () => {
+    const { request } = installWakeLock(["refuse", "refuse"]);
+    const { result } = mount();
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+    request.mockClear();
+    act(() => {
+      document.dispatchEvent(new Event("pointerup"));
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(result.current.state).toBe("active"));
+  });
+
+  it("makes one request for a pointerdown followed by a pointerup", async () => {
+    const { request } = installWakeLock(["refuse", "refuse", "pending"]);
+    const { result } = mount();
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+    request.mockClear();
+    act(() => {
+      document.dispatchEvent(new Event("pointerdown"));
+      document.dispatchEvent(new Event("pointerup"));
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the tap listeners on unmount from waiting-for-tap", async () => {
+    const { request } = installWakeLock(["refuse", "refuse"]);
+    const { result, unmount } = mount();
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+    unmount();
+    request.mockClear();
+    for (const type of ["pointerdown", "pointerup", "keydown"]) {
+      document.dispatchEvent(new Event(type));
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("releases the sentinel when switched off and asks again when switched on", async () => {
     const { request, sentinels } = installWakeLock();
     const { result } = mount();
