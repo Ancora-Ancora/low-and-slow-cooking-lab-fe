@@ -8,7 +8,8 @@ export type WakeLockState =
   | "unavailable"
   | "off";
 
-// A touch `pointerdown` grants no transient activation, `pointerup` does.
+// Activation-triggering events: a mouse `pointerdown`, a touch or pen
+// `pointerup` (a touch `pointerdown` grants none), and `keydown`.
 const TAP_EVENTS = ["pointerdown", "pointerup", "keydown"] as const;
 
 type Controller = { setOn: (on: boolean) => void; dispose: () => void };
@@ -43,7 +44,10 @@ function createController(
     set("waiting-for-tap");
   }
 
-  function onTap() {
+  function onTap(event: Event) {
+    const { pointerType } = event as PointerEvent;
+    if (event.type === "pointerdown" && pointerType !== "mouse") return;
+    if (event.type === "pointerup" && pointerType === "mouse") return;
     if (pending) return;
     stopWaitingForTap();
     void request(true);

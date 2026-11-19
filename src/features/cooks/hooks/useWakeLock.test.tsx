@@ -59,6 +59,12 @@ function setVisibility(state: "visible" | "hidden") {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
+function pointer(type: "pointerdown" | "pointerup", pointerType: string) {
+  const event = new Event(type);
+  Object.defineProperty(event, "pointerType", { value: pointerType });
+  return event;
+}
+
 function mount() {
   return renderHook(() => useWakeLock(), { wrapper: StrictMode });
 }
@@ -142,13 +148,13 @@ describe("useWakeLock", () => {
     // StrictMode's first request was refused too: settle on the counted calls.
     request.mockClear();
     act(() => {
-      document.dispatchEvent(new Event("pointerdown"));
+      document.dispatchEvent(pointer("pointerdown", "mouse"));
     });
     await vi.waitFor(() => expect(result.current.state).toBe("active"));
     expect(request).toHaveBeenCalledTimes(1);
     expect(live(sentinels)).toHaveLength(1);
     // The listener is gone: another tap requests nothing.
-    document.dispatchEvent(new Event("pointerdown"));
+    document.dispatchEvent(pointer("pointerdown", "mouse"));
     expect(request).toHaveBeenCalledTimes(1);
   });
 
@@ -171,7 +177,7 @@ describe("useWakeLock", () => {
       expect(result.current.state).toBe("waiting-for-tap"),
     );
     act(() => {
-      document.dispatchEvent(new Event("pointerdown"));
+      document.dispatchEvent(pointer("pointerdown", "mouse"));
     });
     await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
   });
@@ -187,7 +193,7 @@ describe("useWakeLock", () => {
       expect(result.current.state).toBe("waiting-for-tap"),
     );
     act(() => {
-      document.dispatchEvent(new Event("pointerdown"));
+      document.dispatchEvent(pointer("pointerdown", "mouse"));
     });
     await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
     request.mockClear();
@@ -206,7 +212,7 @@ describe("useWakeLock", () => {
       expect(result.current.state).toBe("waiting-for-tap"),
     );
     act(() => {
-      document.dispatchEvent(new Event("pointerdown"));
+      document.dispatchEvent(pointer("pointerdown", "mouse"));
     });
     await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
     request.mockClear();
@@ -215,7 +221,7 @@ describe("useWakeLock", () => {
     await vi.waitFor(() => expect(result.current.state).toBe("active"));
   });
 
-  it("accepts a pointerup alone as the tap", async () => {
+  it("accepts a touch pointerup alone as the tap", async () => {
     const { request } = installWakeLock(["refuse", "refuse"]);
     const { result } = mount();
     await vi.waitFor(() =>
@@ -223,13 +229,13 @@ describe("useWakeLock", () => {
     );
     request.mockClear();
     act(() => {
-      document.dispatchEvent(new Event("pointerup"));
+      document.dispatchEvent(pointer("pointerup", "touch"));
     });
     expect(request).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(result.current.state).toBe("active"));
   });
 
-  it("makes one request for a pointerdown followed by a pointerup", async () => {
+  it("makes one request for a touch pointerdown followed by a pointerup", async () => {
     const { request } = installWakeLock(["refuse", "refuse", "pending"]);
     const { result } = mount();
     await vi.waitFor(() =>
@@ -237,8 +243,28 @@ describe("useWakeLock", () => {
     );
     request.mockClear();
     act(() => {
-      document.dispatchEvent(new Event("pointerdown"));
-      document.dispatchEvent(new Event("pointerup"));
+      document.dispatchEvent(pointer("pointerdown", "touch"));
+    });
+    expect(request).not.toHaveBeenCalled();
+    act(() => {
+      document.dispatchEvent(pointer("pointerup", "touch"));
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests on a mouse pointerdown and ignores a mouse pointerup", async () => {
+    const { request } = installWakeLock(["refuse", "refuse", "pending"]);
+    const { result } = mount();
+    await vi.waitFor(() =>
+      expect(result.current.state).toBe("waiting-for-tap"),
+    );
+    request.mockClear();
+    act(() => {
+      document.dispatchEvent(pointer("pointerup", "mouse"));
+    });
+    expect(request).not.toHaveBeenCalled();
+    act(() => {
+      document.dispatchEvent(pointer("pointerdown", "mouse"));
     });
     expect(request).toHaveBeenCalledTimes(1);
   });
@@ -251,9 +277,9 @@ describe("useWakeLock", () => {
     );
     unmount();
     request.mockClear();
-    for (const type of ["pointerdown", "pointerup", "keydown"]) {
-      document.dispatchEvent(new Event(type));
-    }
+    document.dispatchEvent(pointer("pointerdown", "mouse"));
+    document.dispatchEvent(pointer("pointerup", "touch"));
+    document.dispatchEvent(new Event("keydown"));
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -295,7 +321,7 @@ describe("useWakeLock", () => {
     expect(live(sentinels)).toHaveLength(0);
     const before = request.mock.calls.length;
     setVisibility("visible");
-    document.dispatchEvent(new Event("pointerdown"));
+    document.dispatchEvent(pointer("pointerdown", "mouse"));
     expect(request).toHaveBeenCalledTimes(before);
   });
 });
