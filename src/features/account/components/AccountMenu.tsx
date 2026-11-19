@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../../../shared/i18n";
 import { navigateTo } from "../../../shared/navigation";
-import type { Units } from "../../../shared/units/units";
+import { unitsOf, type Units } from "../../../shared/units/units";
 import { logout } from "../api";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMe } from "../hooks/useMe";
@@ -46,7 +46,7 @@ export function AccountMenu() {
                 <input
                   type="radio"
                   name="units"
-                  checked={me.units === units}
+                  checked={unitsOf(me) === units}
                   onChange={() => {
                     setUnits.mutate(units);
                   }}

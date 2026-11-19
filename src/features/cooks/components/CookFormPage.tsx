@@ -17,6 +17,7 @@ import {
   toInput,
   toStored,
   unitSymbol,
+  unitsOf,
   type MeasureField,
   type Units,
 } from "../../../shared/units/units";
@@ -260,7 +261,7 @@ function CookForm({ cook, cut }: CookFormProps) {
   const { data: facets } = useCookFacets();
   const id = useId();
   const language = i18n.language;
-  const units = me.units;
+  const units = unitsOf(me);
   const [today] = useState(localToday);
   const [initial] = useState(() => prefill(cook, units, today));
   const [values, setValues] = useState(initial);
@@ -510,7 +511,7 @@ function CookForm({ cook, cut }: CookFormProps) {
 function NewCook() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const { units } = useOutletContext<Me>();
+  const units = unitsOf(useOutletContext<Me>());
   const cutId = params.get("cut");
   const { data: cut } = useCutForCook(cutId);
   if (cutId === null) {
@@ -534,7 +535,7 @@ function EditCook({ cookId }: { cookId: string }) {
   const [params] = useSearchParams();
   const cutId = params.get("cut");
   const { data: cook } = useCook(cookId);
-  const { units } = useOutletContext<Me>();
+  const units = unitsOf(useOutletContext<Me>());
   const { data: picked } = useCutForCook(cutId);
   if (!cook || (cutId !== null && !picked)) return null;
   // The inputs hold values in the user's units: a units switch starts over.

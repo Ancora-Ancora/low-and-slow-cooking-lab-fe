@@ -184,6 +184,16 @@ describe("CookPage", () => {
     expect(screen.getByText("12.13 lb")).toBeInTheDocument();
   });
 
+  it("reads a me without units as metric", async () => {
+    const old = { display_name: "Matteo", language: "en" };
+    stubApi(
+      cookFixture({ cooking_temperature_c: 107.22 }),
+      old as ReturnType<typeof meFixture>,
+    );
+    renderAt("/cooks/c1");
+    expect(await screen.findByText("107.2 °C")).toBeInTheDocument();
+  });
+
   it("toggles the favorite", async () => {
     const fetchMock = stubApi(cookFixture());
     renderAt("/cooks/c1");

@@ -10,8 +10,12 @@ import { renderWithProviders } from "../../../test/render";
 
 vi.mock("../../../shared/navigation", () => ({ navigateTo: vi.fn() }));
 
-function stubApi(signedIn: boolean, logoutStatus = 200) {
-  let me = meFixture();
+function stubApi(
+  signedIn: boolean,
+  logoutStatus = 200,
+  initial: ReturnType<typeof meFixture> = meFixture(),
+) {
+  let me = initial;
   const patches: unknown[] = [];
   const fetchMock = vi.fn((request: Request) => {
     const { pathname } = new URL(request.url);
@@ -119,5 +123,16 @@ describe("AccountMenu", () => {
     });
     expect(metric).not.toBeChecked();
     expect(patches).toEqual([{ units: "us" }]);
+  });
+
+  it("test units selector reads a me without units as metric", async () => {
+    const old = { display_name: "Matteo", language: "en" };
+    stubApi(true, 200, old as ReturnType<typeof meFixture>);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(
+      screen.getByRole("radio", { name: "Metric (°C, kg)" }),
+    ).toBeChecked();
   });
 });

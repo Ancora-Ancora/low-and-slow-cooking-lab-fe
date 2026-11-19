@@ -6,6 +6,7 @@ import { localName } from "../../../shared/catalog/localName";
 import {
   formatDuration,
   formatMeasure,
+  unitsOf,
   type MeasureField,
 } from "../../../shared/units/units";
 import type { Cook } from "../api";
@@ -98,7 +99,7 @@ function CookView({ cook }: { cook: Cook }) {
             value !== null && (
               <div key={field} style={{ display: "contents" }}>
                 <dt>{t(label)}</dt>
-                <dd>{formatMeasure(field, value, me.units, language)}</dd>
+                <dd>{formatMeasure(field, value, unitsOf(me), language)}</dd>
               </div>
             )
           );

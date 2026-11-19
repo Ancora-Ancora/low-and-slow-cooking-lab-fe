@@ -2,6 +2,14 @@ export type Units = "metric" | "us";
 export type MeasureField =
   "cooking_temperature_c" | "core_temperature_c" | "weight_kg";
 
+/**
+ * The display units of a `/me` body. A be that predates the field sends none
+ * during the be-before-fe deploy window: that reads as metric.
+ */
+export function unitsOf(me: { units?: Units | null }): Units {
+  return me.units ?? "metric";
+}
+
 const LB_PER_KG = 2.20462262185;
 
 /** The metric (stored) ranges, as the be validates them. */
