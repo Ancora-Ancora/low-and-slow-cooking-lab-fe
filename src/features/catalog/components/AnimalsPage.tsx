@@ -11,6 +11,7 @@ import { CatalogSearch } from "./CatalogSearch";
 import { NameAction } from "./NameForm";
 import { PickBanner } from "./PickBanner";
 import { ButcherChart } from "./ButcherChart";
+import { hasDrawing } from "../drawings/bundled";
 import { preferredStyle, readStyle } from "../styleChoice";
 
 const NO_CUTS: Cut[] = [];
@@ -19,7 +20,8 @@ function Miniature({ animal, language }: { animal: Animal; language: string }) {
   const style = preferredStyle(readStyle(), language);
   const chart =
     animal.charts.find((c) => c.style?.id === style) ?? animal.charts[0];
-  if (!chart) return <AnimalSprite animal={animal} />;
+  if (animal.custom || !chart || !hasDrawing(chart.id))
+    return <AnimalSprite animal={animal} />;
   return (
     <div className={styles.miniature} aria-hidden="true">
       <ButcherChart chartId={chart.id} cuts={NO_CUTS} />

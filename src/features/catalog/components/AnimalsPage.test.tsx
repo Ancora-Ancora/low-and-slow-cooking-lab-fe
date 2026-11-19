@@ -32,7 +32,7 @@ const animals = [
     id: "a1b2",
     names: { it: "Cinghiale", en: "Cinghiale" },
     custom: true,
-    charts: [],
+    charts: [{ id: "6f1c2b7e-0d4a-4f3e-9a51-2c7b8e4d1a90", style: null }],
   },
 ];
 

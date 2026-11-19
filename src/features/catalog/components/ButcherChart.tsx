@@ -2,14 +2,8 @@ import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Cut } from "../api";
 import { localName } from "../../../shared/catalog/localName";
+import { drawingOf } from "../drawings/bundled";
 import styles from "./ButcherChart.module.css";
-
-// Bundled drawings, read as text so they can be inlined (taps and theming).
-const drawings = import.meta.glob<string>("../drawings/*.svg", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
 
 export interface ButcherChartProps {
   chartId: string;
@@ -39,7 +33,7 @@ export function ButcherChart({
 }: ButcherChartProps) {
   const { i18n } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
-  const svg = drawings[`../drawings/${chartId}.svg`];
+  const svg = drawingOf(chartId);
   const language = i18n.language;
   const highlightKey = highlight.join(",");
 
