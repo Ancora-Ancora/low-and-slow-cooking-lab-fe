@@ -267,6 +267,11 @@ function CookForm({ cook, cut }: CookFormProps) {
   const [rating, setRating] = useState(cook?.rating ?? null);
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState(false);
+  const dirty =
+    rating !== (cook?.rating ?? null) ||
+    (Object.keys(initial) as (keyof Values)[]).some(
+      (key) => values[key] !== initial[key],
+    );
   const pending = create.isPending || update.isPending;
 
   const suggestions = methodSuggestions(
@@ -359,7 +364,15 @@ function CookForm({ cook, cut }: CookFormProps) {
               {" · "}
               <span>{localName(cut.chart.animal.names, language)}</span>
             </span>
-            <Link className={styles.link} to={pickCutHref(cook?.id)}>
+            <Link
+              className={styles.link}
+              to={pickCutHref(cook?.id)}
+              onClick={(event) => {
+                if (dirty && !window.confirm(t("cooks.form.discardForCut"))) {
+                  event.preventDefault();
+                }
+              }}
+            >
               {t("cooks.form.changeCut")}
             </Link>
           </div>

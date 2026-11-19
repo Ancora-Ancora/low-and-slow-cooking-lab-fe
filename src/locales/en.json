@@ -163,6 +163,7 @@
       "minutes": "Minutes",
       "save": "Save",
       "changeCut": "Change cut",
+      "discardForCut": "Discard your unsaved changes and pick another cut?",
       "chooseCut": "Choose a cut",
       "noCut": "Choose the cut you cooked first.",
       "methodRequired": "Enter the method.",

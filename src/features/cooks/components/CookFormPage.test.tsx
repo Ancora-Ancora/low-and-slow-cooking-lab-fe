@@ -217,6 +217,40 @@ describe("CookFormPage", () => {
     ).toHaveAttribute("href", "/animals?pick=cook");
   });
 
+  it("test change cut asks before discarding typed input", async () => {
+    stubApi();
+    const router = renderAt(`/cooks/new?cut=${CUT.id}`);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await userEvent.type(
+      await screen.findByRole("combobox", { name: "Method" }),
+      "Smoked",
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
+    expect(confirm).toHaveBeenCalledWith(
+      "Discard your unsaved changes and pick another cut?",
+    );
+    expect(router.state.location.pathname).toBe("/cooks/new");
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/animals"),
+    );
+    expect(router.state.location.search).toBe("?pick=cook");
+  });
+
+  it("test change cut goes straight away on a clean form", async () => {
+    stubApi();
+    const router = renderAt("/cooks/c1/edit");
+    const confirm = vi.spyOn(window, "confirm");
+    await screen.findByRole("combobox", { name: "Method" });
+    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
+    expect(confirm).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/animals"),
+    );
+  });
+
   it("test starter list with no cooks", async () => {
     stubApi();
     renderAt(`/cooks/new?cut=${CUT.id}`);
