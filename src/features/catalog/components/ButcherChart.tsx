@@ -1,7 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Cut } from "../api";
-import { localName } from "../localName";
+import { localName } from "../../../shared/catalog/localName";
 import styles from "./ButcherChart.module.css";
 
 // Bundled drawings, read as text so they can be inlined (taps and theming).

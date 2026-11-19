@@ -9,11 +9,14 @@ const charts = import.meta.glob<string>("./*.svg", {
   import: "default",
   eager: true,
 });
-const sprites = import.meta.glob<string>("./sprites/*.svg", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+const sprites = import.meta.glob<string>(
+  "../../../shared/catalog/sprites/*.svg",
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+);
 
 const chartAreas: Record<string, number[]> = areas;
 
@@ -71,7 +74,7 @@ describe("butcher chart drawings", () => {
 
   for (const animal of ["beef", "pork", "lamb", "chicken", "custom"]) {
     it(`sprites/${animal}.svg follows the drawing rules`, () => {
-      const svg = sprites[`./sprites/${animal}.svg`];
+      const svg = sprites[`../../../shared/catalog/sprites/${animal}.svg`];
       expect(svg).toBeDefined();
       expectDrawingRules(svg, "0 0 64 64");
     });

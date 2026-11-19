@@ -9,7 +9,7 @@ import {
   useDeleteAnimal,
   useRenameAnimal,
 } from "../hooks/useCatalogMutations";
-import { localName } from "../localName";
+import { localName } from "../../../shared/catalog/localName";
 import { readStyle, saveStyle } from "../styleChoice";
 import styles from "./AnimalPage.module.css";
 import { ButcherChart } from "./ButcherChart";

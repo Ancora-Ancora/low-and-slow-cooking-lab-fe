@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import type { CutDetail } from "../api";
 import { useChart, useCut } from "../hooks/useCatalog";
 import { useDeleteCut, useRenameCut } from "../hooks/useCatalogMutations";
-import { localName } from "../localName";
+import { localName } from "../../../shared/catalog/localName";
 import { saveStyle } from "../styleChoice";
 import { ButcherChart } from "./ButcherChart";
 import { NameAction } from "./NameForm";

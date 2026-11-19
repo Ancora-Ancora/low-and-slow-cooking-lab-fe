@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Cut } from "../api";
-import { localName } from "../localName";
+import { localName } from "../../../shared/catalog/localName";
 import styles from "./CutList.module.css";
 
 /** The ordered cuts of a chart, each a link to its page. */
