@@ -8,7 +8,12 @@
   "account": {
     "menu": "Account",
     "signOut": "Sign out",
-    "signOutFailed": "Sign-out did not succeed. Please try again."
+    "signOutFailed": "Sign-out did not succeed. Please try again.",
+    "units": {
+      "label": "Units",
+      "metric": "Metric (°C, kg)",
+      "us": "US (°F, lb)"
+    }
   },
   "language": {
     "label": "Language"

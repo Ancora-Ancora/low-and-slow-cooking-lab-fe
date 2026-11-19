@@ -1,0 +1,112 @@
+export type Units = "metric" | "us";
+export type MeasureField =
+  "cooking_temperature_c" | "core_temperature_c" | "weight_kg";
+
+const LB_PER_KG = 2.20462;
+
+/** The metric (stored) ranges, as the be validates them. */
+const RANGES: Record<MeasureField, [number, number]> = {
+  cooking_temperature_c: [0, 500],
+  core_temperature_c: [0, 150],
+  weight_kg: [0.01, 200],
+};
+
+const SYMBOLS: Record<Units, Record<MeasureField, string>> = {
+  metric: {
+    cooking_temperature_c: "°C",
+    core_temperature_c: "°C",
+    weight_kg: "kg",
+  },
+  us: {
+    cooking_temperature_c: "°F",
+    core_temperature_c: "°F",
+    weight_kg: "lb",
+  },
+};
+
+function isTemperature(field: MeasureField): boolean {
+  return field !== "weight_kg";
+}
+
+function round(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
+function convert(field: MeasureField, stored: number, units: Units): number {
+  if (units === "metric") return stored;
+  return isTemperature(field) ? (stored * 9) / 5 + 32 : stored * LB_PER_KG;
+}
+
+function decimals(
+  field: MeasureField,
+  units: Units,
+  kind: "shown" | "input",
+): number {
+  if (isTemperature(field)) {
+    if (units === "us") return 0;
+    return kind === "shown" ? 1 : 2;
+  }
+  return units === "us" ? 2 : 3;
+}
+
+/** A stored value as displayed: °F whole, °C one decimal, lb two, kg three. */
+export function toShown(
+  field: MeasureField,
+  stored: number,
+  units: Units,
+): number {
+  return round(convert(field, stored, units), decimals(field, units, "shown"));
+}
+
+/** A stored value as a form prefill: °C at storage precision (two decimals). */
+export function toInput(
+  field: MeasureField,
+  stored: number,
+  units: Units,
+): number {
+  return round(convert(field, stored, units), decimals(field, units, "input"));
+}
+
+/** A typed value back to storage: °C two decimals, kg three. */
+export function toStored(
+  field: MeasureField,
+  input: number,
+  units: Units,
+): number {
+  if (isTemperature(field)) {
+    return round(units === "us" ? ((input - 32) * 5) / 9 : input, 2);
+  }
+  return round(units === "us" ? input / LB_PER_KG : input, 3);
+}
+
+export function formatMeasure(
+  field: MeasureField,
+  stored: number,
+  units: Units,
+  locale: string,
+): string {
+  const number = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: decimals(field, units, "shown"),
+  }).format(toShown(field, stored, units));
+  return `${number} ${SYMBOLS[units][field]}`;
+}
+
+export function formatDuration(min: number): string {
+  const hours = Math.floor(min / 60);
+  const rest = min % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/** The metric range of a field in the chosen units (°F whole, lb two decimals). */
+export function rangeIn(field: MeasureField, units: Units): [number, number] {
+  const [low, high] = RANGES[field];
+  const places = units === "us" && isTemperature(field) ? 0 : 2;
+  return units === "metric"
+    ? [low, high]
+    : [
+        round(convert(field, low, units), places),
+        round(convert(field, high, units), places),
+      ];
+}

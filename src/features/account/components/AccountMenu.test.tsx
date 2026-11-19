@@ -5,11 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { navigateTo } from "../../../shared/navigation";
+import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
 
 vi.mock("../../../shared/navigation", () => ({ navigateTo: vi.fn() }));
 
 function stubApi(signedIn: boolean, logoutStatus = 200) {
+  let me = meFixture();
+  const patches: unknown[] = [];
   const fetchMock = vi.fn((request: Request) => {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/auth/logout" && logoutStatus !== 200) {
@@ -23,10 +26,17 @@ function stubApi(signedIn: boolean, logoutStatus = 200) {
     if (pathname === "/api/auth/logout") {
       return Promise.resolve(Response.json({ redirect_to: "/welcome" }));
     }
+    if (pathname === "/api/me" && request.method === "PATCH") {
+      return request.json().then((body: Partial<typeof me>) => {
+        patches.push(body);
+        me = { ...me, ...body };
+        return Response.json(me);
+      });
+    }
     if (pathname === "/api/me") {
       return Promise.resolve(
         signedIn
-          ? Response.json({ display_name: "Matteo", language: "en" })
+          ? Response.json(me)
           : Response.json(
               { type: "about:blank", title: "Unauthorized", status: 401 },
               { status: 401 },
@@ -36,7 +46,7 @@ function stubApi(signedIn: boolean, logoutStatus = 200) {
     return new Promise<Response>(() => {});
   });
   vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+  return { fetchMock, patches };
 }
 
 function renderAt(path: string) {
@@ -52,7 +62,7 @@ describe("AccountMenu", () => {
   });
 
   it("test sign out from the menu", async () => {
-    const fetchMock = stubApi(true);
+    const { fetchMock } = stubApi(true);
     renderAt("/");
     await screen.findByText("Hello, Matteo!");
     const button = screen.getByRole("button", { name: "Account" });
@@ -90,5 +100,24 @@ describe("AccountMenu", () => {
     );
     expect(navigateTo).not.toHaveBeenCalled();
     expect(button).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("test units selector shows the choice and saves a change", async () => {
+    const { patches } = stubApi(true);
+    renderAt("/");
+    await screen.findByText("Hello, Matteo!");
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    const group = screen.getByRole("radiogroup", { name: "Units" });
+    expect(group).toBeInTheDocument();
+    const metric = screen.getByRole("radio", { name: "Metric (°C, kg)" });
+    const us = screen.getByRole("radio", { name: "US (°F, lb)" });
+    expect(metric).toBeChecked();
+    expect(us).not.toBeChecked();
+    await userEvent.click(us);
+    await waitFor(() => {
+      expect(us).toBeChecked();
+    });
+    expect(metric).not.toBeChecked();
+    expect(patches).toEqual([{ units: "us" }]);
   });
 });
