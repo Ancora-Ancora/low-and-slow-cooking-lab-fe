@@ -324,6 +324,30 @@ describe("catalog editing", () => {
     );
   });
 
+  it("first paints the animal page without the deleted cut", async () => {
+    const fetchMock = stubApi();
+    const base = fetchMock.getMockImplementation()!;
+    let hold = false;
+    fetchMock.mockImplementation((request: Request) =>
+      hold && request.method === "GET" && request.url.includes("/charts/")
+        ? new Promise<Response>(() => {})
+        : base(request),
+    );
+    vi.stubGlobal("confirm", () => true);
+    const router = renderAt("/animals/beef");
+    await userEvent.click(
+      await screen.findByRole("link", { name: /Mio americano/ }),
+    );
+    await screen.findByRole("heading", { name: "Mio americano" });
+    hold = true;
+    await userEvent.click(screen.getByRole("button", { name: "Elimina" }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/animals/beef"),
+    );
+    const list = await screen.findByRole("list", { name: "Tagli" });
+    expect(within(list).queryByText(/Mio americano/)).toBeNull();
+  });
+
   it("keeps the cut when the confirmation is declined", async () => {
     const fetchMock = stubApi();
     vi.stubGlobal("confirm", () => false);

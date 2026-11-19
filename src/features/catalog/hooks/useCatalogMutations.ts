@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   addAnimal,
   addCut,
+  type Chart,
   deleteAnimal,
   deleteCut,
   renameAnimal,
@@ -89,8 +90,20 @@ export function useDeleteAnimal(
   );
 }
 
-export function useDeleteCut(id: string, leave: () => void) {
-  return useDelete(() => deleteCut(id), leave, [
-    [...CATALOG_QUERY_KEY, "cut", id],
-  ]);
+export function useDeleteCut(id: string, chartId: string, leave: () => void) {
+  const queryClient = useQueryClient();
+  return useDelete(
+    () => deleteCut(id),
+    () => {
+      // The page we go to paints from the cached chart before it refetches:
+      // drop the cut from it first so that paint is already right.
+      queryClient.setQueryData<Chart>(
+        [...CATALOG_QUERY_KEY, "chart", chartId],
+        (chart) =>
+          chart && { ...chart, cuts: chart.cuts.filter((c) => c.id !== id) },
+      );
+      leave();
+    },
+    [[...CATALOG_QUERY_KEY, "cut", id]],
+  );
 }

@@ -17,7 +17,7 @@ function CutView({ cut }: { cut: CutDetail }) {
   const keepStyle = () => {
     if (cut.chart.style) saveStyle(cut.chart.style.id);
   };
-  const remove = useDeleteCut(cut.id, () => {
+  const remove = useDeleteCut(cut.id, cut.chart.id, () => {
     keepStyle();
     void navigate(`/animals/${cut.chart.animal.id}`, { replace: true });
   });
