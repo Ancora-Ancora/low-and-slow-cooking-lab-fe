@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import type { components } from "../../../shared/api/schema";
@@ -10,6 +11,7 @@ import {
 import type { Cook } from "../api";
 import { cookName } from "../cookName";
 import { useCook, useDeleteCook, useUpdateCook } from "../hooks/useCooks";
+import { CookedAgainDialog } from "./CookedAgainDialog";
 import { Flames } from "./Flames";
 import styles from "./CookPage.module.css";
 
@@ -31,6 +33,7 @@ function CookView({ cook }: { cook: Cook }) {
   const { t, i18n } = useTranslation();
   const me = useOutletContext<Me>();
   const navigate = useNavigate();
+  const [again, setAgain] = useState(false);
   const update = useUpdateCook(cook.id);
   const remove = useDeleteCook(cook.id, () => void navigate("/"));
   const language = i18n.language;
@@ -54,6 +57,13 @@ function CookView({ cook }: { cook: Cook }) {
         >
           {t("cooks.page.favorite")}
         </button>
+        <button
+          type="button"
+          className={styles.action}
+          onClick={() => setAgain(true)}
+        >
+          {t("cooks.page.cookedAgain")}
+        </button>
         <Link className={styles.action} to={`/cooks/${cook.id}/edit`}>
           {t("cooks.page.edit")}
         </Link>
@@ -66,6 +76,11 @@ function CookView({ cook }: { cook: Cook }) {
           {t("cooks.page.delete")}
         </button>
       </div>
+      <CookedAgainDialog
+        cook={cook}
+        open={again}
+        onClose={() => setAgain(false)}
+      />
       {(update.isError || remove.isError) && (
         <p role="alert">{t("cooks.page.error")}</p>
       )}

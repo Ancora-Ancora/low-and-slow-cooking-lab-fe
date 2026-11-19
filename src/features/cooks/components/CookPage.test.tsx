@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { cookFixture } from "../../../test/cook";
+import { localToday } from "../localDay";
 import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
 import type { Cook } from "../api";
@@ -33,6 +34,19 @@ function stubApi(initial: Cook | null, me = meFixture()) {
           });
       }
       return Promise.resolve(Response.json(cook));
+    }
+    if (url.pathname === "/api/cooks/c1/cooked-again" && cook) {
+      return request
+        .clone()
+        .json()
+        .then((body: { day: string; rating?: number }) => {
+          cook = {
+            ...cook!,
+            last_cooked: body.day,
+            rating: body.rating ?? null,
+          };
+          return Response.json(cook);
+        });
     }
     return new Promise<Response>(() => {});
   });
@@ -164,6 +178,42 @@ describe("CookPage", () => {
     );
     expect(methods(fetchMock)).not.toContain("DELETE");
     expect(router.state.location.pathname).toBe("/cooks/c1");
+  });
+
+  it("records cooking again and shows the new rating and day", async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+      this.dispatchEvent(new Event("close"));
+    };
+    const fetchMock = stubApi(cookFixture({ last_cooked: "2026-01-02" }));
+    renderAt("/cooks/c1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cooked again" }),
+    );
+    await userEvent.click(screen.getByLabelText("Rating: 4 of 5"));
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText("Rating: 4 of 5")).toBeInTheDocument(),
+    );
+    const post = fetchMock.mock.calls
+      .map(([r]) => r)
+      .find((r) => r.method === "POST")!;
+    expect(await post.clone().json()).toEqual({
+      day: localToday(),
+      rating: 4,
+      notes: null,
+    });
+    const [year, month, day] = localToday().split("-").map(Number);
+    expect(
+      await screen.findByText(
+        new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(
+          new Date(year, month - 1, day),
+        ),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows the error page with 404 for an unknown cook", async () => {

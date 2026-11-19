@@ -28,6 +28,7 @@ import {
   useCutForCook,
   useUpdateCook,
 } from "../hooks/useCooks";
+import { localToday } from "../localDay";
 import { methodSuggestions } from "../methods";
 import { RatingInput } from "./RatingInput";
 import styles from "./CookFormPage.module.css";
@@ -89,13 +90,6 @@ const ERROR_FIELDS: readonly string[] = [
   "rating",
   "last_cooked",
 ] satisfies ErrorField[];
-
-/** The device's local day as `YYYY-MM-DD` (design D7). */
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** The inputs' starting strings; measures at storage precision (Review Focus 1). */
 function prefill(cook: Cook | undefined, units: Units, today: string): Values {

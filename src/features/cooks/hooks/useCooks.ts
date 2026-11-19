@@ -7,6 +7,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
+  cookedAgain,
   createCook,
   deleteCook,
   getCook,
@@ -15,6 +16,7 @@ import {
   listCooks,
   updateCook,
   type Cook,
+  type CookedAgain,
   type CookCreate,
   type CookFacets,
   type CookListParams,
@@ -111,5 +113,14 @@ export function useDeleteCook(id: string, leave: () => void) {
       deleted.current = true;
       leave();
     },
+  });
+}
+
+export function useCookedAgain(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CookedAgain) => cookedAgain(id, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
   });
 }

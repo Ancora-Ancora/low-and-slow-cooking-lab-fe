@@ -91,7 +91,14 @@
       "edit": "Edit",
       "delete": "Delete",
       "confirmDelete": "Delete this cook?",
-      "error": "Something went wrong. Try again."
+      "error": "Something went wrong. Try again.",
+      "cookedAgain": "Cooked again"
+    },
+    "again": {
+      "title": "Cooked again",
+      "day": "Day",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
     },
     "field": {
       "cut": "Cut",

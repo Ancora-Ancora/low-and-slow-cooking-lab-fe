@@ -91,7 +91,14 @@
       "edit": "Modifica",
       "delete": "Elimina",
       "confirmDelete": "Eliminare questa cottura?",
-      "error": "Qualcosa è andato storto. Riprova."
+      "error": "Qualcosa è andato storto. Riprova.",
+      "cookedAgain": "Cucinato di nuovo"
+    },
+    "again": {
+      "title": "Cucinato di nuovo",
+      "day": "Giorno",
+      "confirm": "Conferma",
+      "cancel": "Annulla"
     },
     "field": {
       "cut": "Taglio",
