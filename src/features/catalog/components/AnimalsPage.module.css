@@ -22,3 +22,10 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+
+/* Decorative chart: keeps the drawing's viewBox aspect, small enough for
+   four tiles in a phone column. */
+.miniature {
+  width: 100%;
+  max-width: 5rem;
+}

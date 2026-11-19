@@ -1,7 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { renderWithProviders } from "../../../test/render";
@@ -11,13 +11,22 @@ const animals = [
     id: "beef",
     names: { it: "Manzo", en: "Beef" },
     custom: false,
-    charts: [],
+    charts: [
+      {
+        id: "beef-italian",
+        style: { id: "italian", names: { it: "Italiano", en: "Italian" } },
+      },
+      {
+        id: "beef-american",
+        style: { id: "american", names: { it: "Americano", en: "American" } },
+      },
+    ],
   },
   {
     id: "pork",
     names: { it: "Maiale", en: "Pork" },
     custom: false,
-    charts: [],
+    charts: [{ id: "pork-american", style: null }],
   },
   {
     id: "a1b2",
@@ -61,6 +70,10 @@ describe("AnimalsPage", () => {
     initI18n("it");
   });
 
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
   it("shows the catalog animals first and custom animals last", async () => {
     stubApi(true);
     renderAt("/animals");
@@ -72,15 +85,44 @@ describe("AnimalsPage", () => {
       "Cinghiale",
     ]);
     expect(tiles[0]).toHaveAccessibleName("Manzo");
-    expect(tiles[0].querySelector("[data-sprite]")).toHaveAttribute(
-      "data-sprite",
-      "beef",
-    );
+    expect(tiles[0].querySelector("[data-sprite]")).toBeNull();
     expect(tiles[2].querySelector("[data-sprite]")).toHaveAttribute(
       "data-sprite",
       "custom",
     );
     expect(tiles[2].querySelector("svg")).not.toBeNull();
+  });
+
+  it("draws the chart of the chosen style as a decorative miniature", async () => {
+    sessionStorage.setItem("lsl.catalog.style", "american");
+    stubApi(true);
+    renderAt("/animals");
+    const tile = await screen.findByRole("link", { name: "Manzo" });
+    const mini = await waitFor(() => {
+      const found = tile.querySelector("[data-cut]");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(mini.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(tile.querySelector("[role='link']")).toBeNull();
+    expect(tile.querySelector("[data-sprite]")).toBeNull();
+    const american = document.createElement("div");
+    american.innerHTML = (
+      await import("../drawings/beef-american.svg?raw")
+    ).default;
+    expect(tile.querySelectorAll("[data-cut]")).toHaveLength(
+      american.querySelectorAll("[data-cut]").length,
+    );
+  });
+
+  it("falls back to the first chart when the style has none", async () => {
+    sessionStorage.setItem("lsl.catalog.style", "italian");
+    stubApi(true);
+    renderAt("/animals");
+    const tile = await screen.findByRole("link", { name: "Maiale" });
+    await waitFor(() =>
+      expect(tile.querySelector("[data-cut]")).not.toBeNull(),
+    );
   });
 
   it("opens the animal's page when a tile is chosen", async () => {

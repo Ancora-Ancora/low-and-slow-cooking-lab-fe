@@ -10,7 +10,7 @@ import {
   useRenameAnimal,
 } from "../hooks/useCatalogMutations";
 import { localName } from "../../../shared/catalog/localName";
-import { readStyle, saveStyle } from "../styleChoice";
+import { preferredStyle, readStyle, saveStyle } from "../styleChoice";
 import styles from "./AnimalPage.module.css";
 import { ButcherChart } from "./ButcherChart";
 import { CutList } from "./CutList";
@@ -20,8 +20,7 @@ function AnimalView({ animal }: { animal: Animal }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [stored, setStored] = useState(readStyle);
-  const preferred =
-    stored ?? (i18n.language.startsWith("it") ? "italian" : "american");
+  const preferred = preferredStyle(stored, i18n.language);
   const ref =
     animal.charts.find((chart) => chart.style?.id === preferred) ??
     animal.charts[0];
