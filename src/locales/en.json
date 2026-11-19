@@ -92,6 +92,12 @@
         "lastCooked": "Last cooked",
         "rating": "Rating"
       },
+      "search": "Search",
+      "filter": {
+        "animal": "Animal",
+        "method": "Method"
+      },
+      "noMatch": "No cooks match.",
       "browse": "Browse cuts",
       "empty": "No cooks yet.",
       "newCook": "New cook",

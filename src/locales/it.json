@@ -92,6 +92,12 @@
         "lastCooked": "Ultima cottura",
         "rating": "Valutazione"
       },
+      "search": "Cerca",
+      "filter": {
+        "animal": "Animale",
+        "method": "Metodo"
+      },
+      "noMatch": "Nessuna cottura corrisponde.",
       "browse": "Sfoglia i tagli",
       "empty": "Ancora nessuna cottura.",
       "newCook": "Nuova cottura",

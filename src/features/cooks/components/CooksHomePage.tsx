@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
 import type { CookListOrder } from "../api";
-import { useCooks } from "../hooks/useCooks";
+import { useDebounced } from "../../../shared/hooks/useDebounced";
+import { hasFilter } from "../hasFilter";
+import { useCookFacets, useCooks } from "../hooks/useCooks";
 import { readOrder, saveOrder } from "../orderChoice";
+import { CookFilters } from "./CookFilters";
 import { CookCard } from "./CookCard";
 import styles from "./CooksHomePage.module.css";
 
@@ -14,10 +17,20 @@ const ORDERS = [
   ["rating", "cooks.home.order.rating"],
 ] as const satisfies readonly (readonly [CookListOrder, string])[];
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function CooksHomePage() {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState(readOrder);
-  const cooks = useCooks({ order });
+  const searchId = useId();
+  const [text, setText] = useState("");
+  const [animal, setAnimal] = useState<string>();
+  const [method, setMethod] = useState<string>();
+  const q = useDebounced(text, SEARCH_DEBOUNCE_MS).trim() || undefined;
+  const params = { order, q, animal, method };
+  const filtered = hasFilter(params);
+  const cooks = useCooks(params);
+  const facets = useCookFacets();
 
   function choose(next: CookListOrder) {
     setOrder(next);
@@ -40,14 +53,37 @@ export function CooksHomePage() {
           </label>
         ))}
       </fieldset>
-      {/* Task 15 adds the search field and the chips here. */}
+      <div className={styles.search}>
+        <label htmlFor={searchId}>{t("cooks.home.search")}</label>
+        <input
+          id={searchId}
+          type="search"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </div>
+      <CookFilters
+        facets={facets.data}
+        animal={animal}
+        method={method}
+        onChange={(next) => {
+          setAnimal(next.animal);
+          setMethod(next.method);
+        }}
+      />
       {cooks.isError && <p role="alert">{t("cooks.home.error")}</p>}
       {cooks.data?.length === 0 && (
         <div className={styles.empty}>
-          <p>{t("cooks.home.empty")}</p>
-          <Link to={pickCutHref()} className={styles.primary}>
-            {t("cooks.home.newCook")}
-          </Link>
+          {filtered ? (
+            <p>{t("cooks.home.noMatch")}</p>
+          ) : (
+            <>
+              <p>{t("cooks.home.empty")}</p>
+              <Link to={pickCutHref()} className={styles.primary}>
+                {t("cooks.home.newCook")}
+              </Link>
+            </>
+          )}
         </div>
       )}
       {cooks.data && cooks.data.length > 0 && (

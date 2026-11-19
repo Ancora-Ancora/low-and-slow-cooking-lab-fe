@@ -73,3 +73,15 @@
   stroke-width: 2;
   stroke-linecap: round;
 }
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.search input {
+  min-height: var(--touch-target);
+  padding: 0 0.75rem;
+  font: inherit;
+}

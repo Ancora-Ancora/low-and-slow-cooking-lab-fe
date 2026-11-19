@@ -1,4 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,11 +15,22 @@ import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
 import type { Cook } from "../api";
 
-function stubApi(cooks: Cook[]) {
+const facets = {
+  animals: [
+    { id: "beef", names: { it: "Manzo", en: "Beef" }, custom: false },
+    { id: "pork", names: { it: "Maiale", en: "Pork" }, custom: false },
+  ],
+  methods: ["Smoker", "Oven"],
+};
+
+function stubApi(cooks: Cook[], cookFacets = facets) {
   const fetchMock = vi.fn((request: Request) => {
     const url = new URL(request.url);
     if (url.pathname === "/api/me") {
       return Promise.resolve(Response.json(meFixture({ language: "it" })));
+    }
+    if (url.pathname === "/api/cooks/facets") {
+      return Promise.resolve(Response.json(cookFacets));
     }
     if (url.pathname === "/api/cooks") {
       return Promise.resolve(Response.json(cooks));
@@ -136,5 +153,97 @@ describe("CooksHomePage", () => {
     stubApi([cookFixture({ name: "Domenica" })]);
     renderAt("/");
     expect(await screen.findByText("Domenica")).toBeInTheDocument();
+  });
+
+  describe("search and filters", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const settle = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const lastList = (fetchMock: ReturnType<typeof stubApi>) =>
+      listUrls(fetchMock).at(-1)!.searchParams;
+
+    it("offers one chip per animal and per method", async () => {
+      stubApi([cookFixture()]);
+      renderAt();
+      await settle(10);
+      const animals = screen.getByRole("group", { name: "Animale" });
+      expect(within(animals).getAllByRole("button")).toHaveLength(2);
+      expect(
+        within(animals).getByRole("button", { name: "Manzo" }),
+      ).toHaveAttribute("aria-pressed", "false");
+      const methods = screen.getByRole("group", { name: "Metodo" });
+      expect(within(methods).getAllByRole("button")).toHaveLength(2);
+    });
+
+    it("searches the debounced, trimmed text", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt();
+      await settle(10);
+      expect(lastList(fetchMock).has("q")).toBe(false);
+      fireEvent.change(screen.getByRole("searchbox", { name: "Cerca" }), {
+        target: { value: " brisket " },
+      });
+      await settle(299);
+      expect(lastList(fetchMock).has("q")).toBe(false);
+      await settle(1);
+      await settle(10);
+      expect(lastList(fetchMock).get("q")).toBe("brisket");
+      expect(lastList(fetchMock).get("order")).toBe("custom");
+      expect(screen.getByText("Punta di petto")).toBeVisible();
+    });
+
+    it("omits q when the text is blank", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt();
+      await settle(10);
+      fireEvent.change(screen.getByRole("searchbox", { name: "Cerca" }), {
+        target: { value: "   " },
+      });
+      await settle(400);
+      expect(listUrls(fetchMock).every((u) => !u.searchParams.has("q"))).toBe(
+        true,
+      );
+    });
+
+    it("filters by a method chip and clears it when chosen again", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt();
+      await settle(10);
+      const chip = screen.getByRole("button", { name: "Smoker" });
+      fireEvent.click(chip);
+      await settle(10);
+      expect(lastList(fetchMock).get("method")).toBe("Smoker");
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(chip);
+      await settle(10);
+      expect(lastList(fetchMock).has("method")).toBe(false);
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("keeps one animal chip chosen at a time", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt();
+      await settle(10);
+      fireEvent.click(screen.getByRole("button", { name: "Manzo" }));
+      fireEvent.click(screen.getByRole("button", { name: "Maiale" }));
+      await settle(10);
+      expect(lastList(fetchMock).get("animal")).toBe("pork");
+      expect(screen.getByRole("button", { name: "Manzo" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    });
+
+    it("says no cooks match instead of inviting a first cook", async () => {
+      stubApi([]);
+      renderAt();
+      await settle(10);
+      expect(screen.getByText("Ancora nessuna cottura.")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Smoker" }));
+      await settle(10);
+      expect(screen.getByText("Nessuna cottura corrisponde.")).toBeVisible();
+      expect(screen.queryByText("Ancora nessuna cottura.")).toBeNull();
+    });
   });
 });
