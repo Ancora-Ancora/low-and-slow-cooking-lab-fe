@@ -63,8 +63,24 @@ describe("units", () => {
     expect(rangeIn("core_temperature_c", "us")).toEqual([32, 302]);
     expect(rangeIn("core_temperature_c", "metric")).toEqual([0, 150]);
     expect(rangeIn("cooking_temperature_c", "us")).toEqual([32, 932]);
-    expect(rangeIn("weight_kg", "us")).toEqual([0.02, 440.92]);
+    expect(rangeIn("weight_kg", "us")).toEqual([0.03, 440.92]);
     expect(rangeIn("weight_kg", "metric")).toEqual([0.01, 200]);
+  });
+
+  it("test the bounds of rangeIn store inside the metric range", () => {
+    const metric = {
+      cooking_temperature_c: [0, 500],
+      core_temperature_c: [0, 150],
+      weight_kg: [0.01, 200],
+    } as const;
+    for (const field of Object.keys(metric) as (keyof typeof metric)[]) {
+      for (const units of ["metric", "us"] as const) {
+        const [min, max] = rangeIn(field, units);
+        const [low, high] = metric[field];
+        expect(toStored(field, min, units)).toBeGreaterThanOrEqual(low);
+        expect(toStored(field, max, units)).toBeLessThanOrEqual(high);
+      }
+    }
   });
 
   it("test inputStep follows the input precision", () => {

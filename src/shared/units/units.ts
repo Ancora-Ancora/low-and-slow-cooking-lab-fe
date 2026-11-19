@@ -110,14 +110,18 @@ export function formatDuration(min: number): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-/** The metric range of a field in the chosen units (°F whole, lb two decimals). */
+/**
+ * The metric range of a field in the chosen units (°F whole, lb two decimals).
+ * The minimum rounds up and the maximum down at input precision, so both
+ * bounds convert back inside the metric range.
+ */
 export function rangeIn(field: MeasureField, units: Units): [number, number] {
   const [low, high] = RANGES[field];
-  const places = units === "us" && isTemperature(field) ? 0 : 2;
-  return units === "metric"
-    ? [low, high]
-    : [
-        round(convert(field, low, units), places),
-        round(convert(field, high, units), places),
-      ];
+  if (units === "metric") return [low, high];
+  const places = decimals(field, units, "input");
+  const factor = 10 ** places;
+  // round(..., 6) first: float noise must not push an exact bound over.
+  const at = (stored: number) =>
+    round(convert(field, stored, units), 6) * factor;
+  return [Math.ceil(at(low)) / factor, Math.floor(at(high)) / factor];
 }
