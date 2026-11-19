@@ -7,15 +7,19 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
+  createCook,
   deleteCook,
   getCook,
   getCookFacets,
+  getCutForCook,
   listCooks,
   updateCook,
   type Cook,
+  type CookCreate,
   type CookFacets,
   type CookListParams,
   type CookUpdate,
+  type CutDetail,
 } from "../api";
 import { ApiError } from "../../../shared/api/errors";
 
@@ -51,6 +55,25 @@ export function useCookFacets(): UseQueryResult<CookFacets> {
   return useQuery({
     queryKey: [...COOKS_QUERY_KEY, "facets"],
     queryFn: getCookFacets,
+  });
+}
+
+/** The cut chosen for the cook form, keyed apart from the catalog's own queries. */
+export function useCutForCook(id: string | null): UseQueryResult<CutDetail> {
+  return useQuery({
+    queryKey: [...COOKS_QUERY_KEY, "cut", id],
+    queryFn: () => getCutForCook(id!),
+    enabled: id !== null,
+    throwOnError: throwUnlessSignedOut,
+  });
+}
+
+export function useCreateCook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CookCreate) => createCook(body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
   });
 }
 

@@ -1,0 +1,54 @@
+.rating {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rating legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.flame {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  cursor: pointer;
+}
+
+.flame svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* The radio stays focusable and announced; the flame is what is drawn. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.flame:has(.radio:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  border-radius: 0.5rem;
+}
+
+.none {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch-target);
+  padding: 0 0.5rem;
+}

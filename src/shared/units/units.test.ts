@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   formatDuration,
   formatMeasure,
+  inputStep,
   rangeIn,
   toInput,
   toShown,
   toStored,
+  unitSymbol,
 } from "./units";
 
 describe("units", () => {
@@ -63,5 +65,17 @@ describe("units", () => {
     expect(rangeIn("cooking_temperature_c", "us")).toEqual([32, 932]);
     expect(rangeIn("weight_kg", "us")).toEqual([0.02, 440.92]);
     expect(rangeIn("weight_kg", "metric")).toEqual([0.01, 200]);
+  });
+
+  it("test inputStep follows the input precision", () => {
+    expect(inputStep("cooking_temperature_c", "metric")).toBe("0.01");
+    expect(inputStep("cooking_temperature_c", "us")).toBe("1");
+    expect(inputStep("weight_kg", "metric")).toBe("0.001");
+    expect(inputStep("weight_kg", "us")).toBe("0.01");
+  });
+
+  it("test unitSymbol", () => {
+    expect(unitSymbol("core_temperature_c", "us")).toBe("°F");
+    expect(unitSymbol("weight_kg", "metric")).toBe("kg");
   });
 });

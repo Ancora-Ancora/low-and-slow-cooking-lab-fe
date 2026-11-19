@@ -2,7 +2,7 @@ export type Units = "metric" | "us";
 export type MeasureField =
   "cooking_temperature_c" | "core_temperature_c" | "weight_kg";
 
-const LB_PER_KG = 2.20462;
+const LB_PER_KG = 2.20462262185;
 
 /** The metric (stored) ranges, as the be validates them. */
 const RANGES: Record<MeasureField, [number, number]> = {
@@ -80,6 +80,17 @@ export function toStored(
   return round(units === "us" ? input / LB_PER_KG : input, 3);
 }
 
+/** The unit a field is shown and entered in: °C, °F, kg or lb. */
+export function unitSymbol(field: MeasureField, units: Units): string {
+  return SYMBOLS[units][field];
+}
+
+/** The `step` of a field's number input: one unit of its input precision. */
+export function inputStep(field: MeasureField, units: Units): string {
+  const places = decimals(field, units, "input");
+  return places === 0 ? "1" : `0.${"0".repeat(places - 1)}1`;
+}
+
 export function formatMeasure(
   field: MeasureField,
   stored: number,
@@ -89,7 +100,7 @@ export function formatMeasure(
   const number = new Intl.NumberFormat(locale, {
     maximumFractionDigits: decimals(field, units, "shown"),
   }).format(toShown(field, stored, units));
-  return `${number} ${SYMBOLS[units][field]}`;
+  return `${number} ${unitSymbol(field, units)}`;
 }
 
 export function formatDuration(min: number): string {

@@ -107,6 +107,34 @@
     },
     "rating": {
       "value": "Valutazione: {{rating}} su 5"
+    },
+    "form": {
+      "titleNew": "Nuova cottura",
+      "titleEdit": "Modifica cottura",
+      "name": "Nome",
+      "withUnit": "{{label}} ({{unit}})",
+      "hours": "Ore",
+      "minutes": "Minuti",
+      "save": "Salva",
+      "changeCut": "Cambia taglio",
+      "chooseCut": "Scegli un taglio",
+      "noCut": "Prima scegli il taglio che hai cotto.",
+      "methodRequired": "Inserisci il metodo.",
+      "range": "Inserisci un valore da {{min}} a {{max}} {{unit}}.",
+      "timeRange": "Inserisci un tempo da 1 minuto a 336 ore.",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "noRating": "Nessuna valutazione",
+      "dayInvalid": "Inserisci un giorno non successivo a oggi."
+    },
+    "methods": {
+      "starter": {
+        "sousVide": "sous-vide",
+        "smoker": "affumicatore",
+        "oven": "forno",
+        "barbecue": "barbecue",
+        "kamado": "kamado",
+        "slowCooker": "slow cooker"
+      }
     }
   }
 }

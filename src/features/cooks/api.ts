@@ -8,6 +8,7 @@ export type CookCreate = Schemas["CookCreate"];
 export type CookUpdate = Schemas["CookUpdate"];
 export type CookedAgain = Schemas["CookedAgain"];
 export type CookFacets = Schemas["CookFacets"];
+export type CutDetail = Schemas["CutDetail"];
 export type CookListOrder = "custom" | "last_cooked" | "rating";
 
 export type CookListParams = {
@@ -69,4 +70,13 @@ export async function setCookOrder(ids: string[]): Promise<void> {
 
 export async function getCookFacets(): Promise<CookFacets> {
   return unwrap(await api.GET("/api/cooks/facets"));
+}
+
+/** A cut of the catalog, for the cook form (a feature does not import another's api). */
+export async function getCutForCook(id: string): Promise<CutDetail> {
+  return unwrap(
+    await api.GET("/api/catalog/cuts/{cut_id}", {
+      params: { path: { cut_id: id } },
+    }),
+  );
 }

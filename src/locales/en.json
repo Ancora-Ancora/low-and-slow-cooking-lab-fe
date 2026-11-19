@@ -107,6 +107,34 @@
     },
     "rating": {
       "value": "Rating: {{rating}} of 5"
+    },
+    "form": {
+      "titleNew": "New cook",
+      "titleEdit": "Edit cook",
+      "name": "Name",
+      "withUnit": "{{label}} ({{unit}})",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "save": "Save",
+      "changeCut": "Change cut",
+      "chooseCut": "Choose a cut",
+      "noCut": "Choose the cut you cooked first.",
+      "methodRequired": "Enter the method.",
+      "range": "Enter a value from {{min}} to {{max}} {{unit}}.",
+      "timeRange": "Enter a time from 1 minute to 336 hours.",
+      "error": "Something went wrong. Try again.",
+      "noRating": "No rating",
+      "dayInvalid": "Enter a day no later than today."
+    },
+    "methods": {
+      "starter": {
+        "sousVide": "sous-vide",
+        "smoker": "smoker",
+        "oven": "oven",
+        "barbecue": "barbecue",
+        "kamado": "kamado",
+        "slowCooker": "slow cooker"
+      }
     }
   }
 }
