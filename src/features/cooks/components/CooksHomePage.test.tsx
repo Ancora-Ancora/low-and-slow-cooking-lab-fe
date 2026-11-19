@@ -155,6 +155,147 @@ describe("CooksHomePage", () => {
     expect(await screen.findByText("Domenica")).toBeInTheDocument();
   });
 
+  describe("reordering", () => {
+    const brisket = cookFixture({ id: "c1", name: "Brisket" });
+    const ribs = cookFixture({ id: "c2", name: "Ribs" });
+    const pulled = cookFixture({ id: "c3", name: "Pulled", favorite: true });
+
+    /** A server whose custom order `PUT /api/cooks/order` rewrites. */
+    function stubServer(initial: Cook[], orderStatus = 204) {
+      let cooks = initial;
+      const fetchMock = vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname === "/api/me") {
+          return Response.json(meFixture({ language: "it" }));
+        }
+        if (url.pathname === "/api/cooks/facets") {
+          return Response.json(facets);
+        }
+        if (url.pathname === "/api/cooks") {
+          return Response.json(cooks);
+        }
+        if (url.pathname === "/api/cooks/order") {
+          if (orderStatus !== 204) {
+            return Response.json(
+              { title: "Conflict", status: orderStatus },
+              {
+                status: orderStatus,
+                headers: { "Content-Type": "application/problem+json" },
+              },
+            );
+          }
+          const { ids } = (await request.clone().json()) as { ids: string[] };
+          cooks = ids.map((id) => cooks.find((c) => c.id === id)!);
+          return new Response(null, { status: 204 });
+        }
+        return new Promise<Response>(() => {});
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+
+    const orderBodies = (fetchMock: ReturnType<typeof stubServer>) =>
+      Promise.all(
+        fetchMock.mock.calls
+          .map(([r]) => r)
+          .filter((r) => new URL(r.url).pathname === "/api/cooks/order")
+          .map(async (r) => ({
+            method: r.method,
+            body: (await r.clone().json()) as unknown,
+          })),
+      );
+
+    const cardNames = () =>
+      screen
+        .getAllByRole("link", { name: /Brisket|Ribs|Pulled/ })
+        .map((link) => link.querySelector("strong")!.textContent);
+
+    it("moves a cook up within its group and saves the order", async () => {
+      const fetchMock = stubServer([pulled, brisket, ribs]);
+      renderAt();
+      await screen.findByRole("link", { name: /Ribs/ });
+      expect(
+        screen.getByRole("button", { name: "Sposta su: Brisket" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Sposta giù: Ribs" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Sposta su: Pulled" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Sposta giù: Pulled" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Trascina: Ribs" }),
+      ).toBeInTheDocument();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Sposta su: Ribs" }),
+      );
+      expect(cardNames()).toEqual(["Pulled", "Ribs", "Brisket"]);
+      await waitFor(async () =>
+        expect(await orderBodies(fetchMock)).toEqual([
+          { method: "PUT", body: { ids: ["c3", "c2", "c1"] } },
+        ]),
+      );
+
+      document.body.innerHTML = "";
+      renderAt();
+      await screen.findByRole("link", { name: /Ribs/ });
+      expect(cardNames()).toEqual(["Pulled", "Ribs", "Brisket"]);
+    });
+
+    it("refetches the list when the order is stale", async () => {
+      const fetchMock = stubServer([brisket, ribs], 409);
+      renderAt();
+      await screen.findByRole("link", { name: /Ribs/ });
+      const before = listUrls(fetchMock).length;
+      await userEvent.click(
+        screen.getByRole("button", { name: "Sposta su: Ribs" }),
+      );
+      await waitFor(() =>
+        expect(listUrls(fetchMock).length).toBeGreaterThan(before),
+      );
+      await waitFor(() => expect(cardNames()).toEqual(["Brisket", "Ribs"]));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("says so when saving the order fails otherwise", async () => {
+      stubServer([brisket, ribs], 500);
+      renderAt();
+      await screen.findByRole("link", { name: /Ribs/ });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Sposta su: Ribs" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Ordine non salvato. Riprova.",
+      );
+      await waitFor(() => expect(cardNames()).toEqual(["Brisket", "Ribs"]));
+    });
+
+    it("offers no reordering while a method chip is chosen", async () => {
+      stubServer([brisket, ribs]);
+      renderAt();
+      await screen.findByRole("button", { name: "Sposta su: Ribs" });
+      await userEvent.click(screen.getByRole("button", { name: "Smoker" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: /Sposta/ })).toBeNull(),
+      );
+      expect(screen.queryByRole("button", { name: /Trascina/ })).toBeNull();
+      expect(screen.getByRole("link", { name: /Ribs/ })).toBeInTheDocument();
+    });
+
+    it("offers no reordering in the rating order", async () => {
+      localStorage.setItem("lsl.cooks.order", "rating");
+      stubServer([brisket, ribs]);
+      renderAt();
+      await screen.findByRole("link", { name: /Ribs/ });
+      expect(screen.queryByRole("button", { name: /Sposta/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Trascina/ })).toBeNull();
+    });
+  });
+
   describe("search and filters", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

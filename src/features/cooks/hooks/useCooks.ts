@@ -14,6 +14,7 @@ import {
   getCookFacets,
   getCutForCook,
   listCooks,
+  setCookOrder,
   updateCook,
   type Cook,
   type CookedAgain,
@@ -24,6 +25,7 @@ import {
   type CutDetail,
 } from "../api";
 import { ApiError } from "../../../shared/api/errors";
+import { orderIds } from "../reorder";
 
 /**
  * Every error but a 401 reaches `RouteError`. A 401 means the session is
@@ -122,5 +124,31 @@ export function useCookedAgain(id: string) {
     mutationFn: (body: CookedAgain) => cookedAgain(id, body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
+  });
+}
+
+const ORDER_MUTATION_KEY = [...COOKS_QUERY_KEY, "order"] as const;
+
+/**
+ * Saves a new custom order: the list of `params` shows it at once, then the
+ * full id list goes to `PUT /api/cooks/order`. Once the last pending save
+ * settles the cook queries are refreshed, so a refused one (a `409` stale
+ * list, or any other error) brings back the server's order.
+ */
+export function useSetCookOrder(params: CookListParams) {
+  const queryClient = useQueryClient();
+  const listKey = [...COOKS_QUERY_KEY, "list", params];
+  return useMutation({
+    mutationKey: ORDER_MUTATION_KEY,
+    mutationFn: (cooks: Cook[]) => setCookOrder(orderIds(cooks)),
+    onMutate: async (cooks) => {
+      await queryClient.cancelQueries({ queryKey: listKey });
+      queryClient.setQueryData(listKey, cooks);
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: ORDER_MUTATION_KEY }) === 1) {
+        return queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY });
+      }
+    },
   });
 }

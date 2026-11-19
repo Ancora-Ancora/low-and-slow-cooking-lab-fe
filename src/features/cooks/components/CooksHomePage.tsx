@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
 import type { CookListOrder } from "../api";
+import { ApiError } from "../../../shared/api/errors";
 import { useDebounced } from "../../../shared/hooks/useDebounced";
 import { hasFilter } from "../hasFilter";
-import { useCookFacets, useCooks } from "../hooks/useCooks";
+import { useCookFacets, useCooks, useSetCookOrder } from "../hooks/useCooks";
 import { readOrder, saveOrder } from "../orderChoice";
 import { CookFilters } from "./CookFilters";
 import { CookCard } from "./CookCard";
+import { SortableCookList } from "./SortableCookList";
 import styles from "./CooksHomePage.module.css";
 
 const ORDERS = [
@@ -38,6 +40,17 @@ export function CooksHomePage() {
   const params = { order, q, animal, method };
   const filtered = hasFilter(params);
   const cooks = useCooks(params);
+  const setCookOrder = useSetCookOrder(params);
+  // A placeholder is another list's data: reordering it would save the wrong ids.
+  const reorderable =
+    order === "custom" && !filtered && !cooks.isPlaceholderData;
+  // A 409 only means the list was stale: the refetch already shows the order.
+  const orderFailed =
+    setCookOrder.isError &&
+    !(
+      setCookOrder.error instanceof ApiError &&
+      setCookOrder.error.status === 409
+    );
 
   function choose(next: CookListOrder) {
     setOrder(next);
@@ -80,6 +93,7 @@ export function CooksHomePage() {
         }}
       />
       {cooks.isError && <p role="alert">{t("cooks.home.error")}</p>}
+      {orderFailed && <p role="alert">{t("cooks.home.reorderError")}</p>}
       {cooks.data?.length === 0 && (
         <div className={styles.empty}>
           {filtered ? (
@@ -94,7 +108,13 @@ export function CooksHomePage() {
           )}
         </div>
       )}
-      {cooks.data && cooks.data.length > 0 && (
+      {cooks.data && cooks.data.length > 0 && reorderable && (
+        <SortableCookList
+          cooks={cooks.data}
+          onReorder={(next) => setCookOrder.mutate(next)}
+        />
+      )}
+      {cooks.data && cooks.data.length > 0 && !reorderable && (
         <ul className={styles.list}>
           {cooks.data.map((cook) => (
             <CookCard key={cook.id} cook={cook} language={i18n.language} />

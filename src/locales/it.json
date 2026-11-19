@@ -101,7 +101,18 @@
       "browse": "Sfoglia i tagli",
       "empty": "Ancora nessuna cottura.",
       "newCook": "Nuova cottura",
-      "error": "Qualcosa è andato storto. Riprova."
+      "error": "Qualcosa è andato storto. Riprova.",
+      "moveUp": "Sposta su: {{name}}",
+      "moveDown": "Sposta giù: {{name}}",
+      "drag": "Trascina: {{name}}",
+      "reorderError": "Ordine non salvato. Riprova.",
+      "dragging": {
+        "instructions": "Per prendere una cottura premi Spazio o Invio. Spostala con le frecce, premi di nuovo Spazio o Invio per lasciarla, o Esc per annullare.",
+        "start": "Presa {{name}}.",
+        "over": "{{name}} è in posizione {{position}} di {{count}}.",
+        "end": "{{name}} lasciata in posizione {{position}} di {{count}}.",
+        "cancel": "Spostamento di {{name}} annullato."
+      }
     },
     "page": {
       "favorite": "Preferito",
