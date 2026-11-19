@@ -204,6 +204,22 @@ describe("catalog editing", () => {
     expect(screen.queryByLabelText("Nome")).toBeNull();
   });
 
+  it("lets a cut added in pick mode be chosen", async () => {
+    stubApi();
+    const router = renderAt("/animals/beef?pick=cook");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aggiungi taglio" }),
+    );
+    await userEvent.type(screen.getByLabelText("Nome"), "Spider steak");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    const list = await screen.findByRole("list", { name: "Tagli" });
+    await userEvent.click(
+      await within(list).findByRole("link", { name: "32 · Spider steak" }),
+    );
+    expect(router.state.location.pathname).toBe("/cooks/new");
+    expect(router.state.location.search).toBe("?cut=beef-american-32");
+  });
+
   it("puts the focus in the name field when the form opens", async () => {
     stubApi();
     renderAt("/animals/beef");

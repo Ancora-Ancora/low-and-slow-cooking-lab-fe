@@ -38,6 +38,10 @@
     "signInFailed": "L'accesso non è riuscito. Riprova."
   },
   "catalog": {
+    "pick": {
+      "banner": "Scegli un taglio per la tua cotta",
+      "cancel": "Annulla"
+    },
     "animals": {
       "title": "Animali"
     },

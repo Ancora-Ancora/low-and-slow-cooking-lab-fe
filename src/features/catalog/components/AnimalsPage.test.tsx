@@ -153,4 +153,36 @@ describe("AnimalsPage", () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/welcome");
   });
+
+  describe("pick mode", () => {
+    it("keeps the pick on the tiles and opens an animal", async () => {
+      stubApi(true);
+      const router = renderAt("/animals?pick=cook&cook=c1");
+      expect(
+        await screen.findByText("Scegli un taglio per la tua cotta"),
+      ).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole("link", { name: "Manzo" }));
+      expect(router.state.location.pathname).toBe("/animals/beef");
+      expect(router.state.location.search).toBe("?pick=cook&cook=c1");
+    });
+
+    it("cancels back to the home for a new cook", async () => {
+      stubApi(true);
+      const router = renderAt("/animals?pick=cook");
+      await userEvent.click(
+        await screen.findByRole("link", { name: "Annulla" }),
+      );
+      expect(router.state.location.pathname).toBe("/");
+    });
+
+    it("has no banner and plain links outside pick mode", async () => {
+      stubApi(true);
+      renderAt("/animals");
+      const tile = await screen.findByRole("link", { name: "Manzo" });
+      expect(tile).toHaveAttribute("href", "/animals/beef");
+      expect(
+        screen.queryByText("Scegli un taglio per la tua cotta"),
+      ).toBeNull();
+    });
+  });
 });

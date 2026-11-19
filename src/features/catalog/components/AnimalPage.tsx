@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../../shared/api/errors";
 import type { Animal } from "../api";
 import { useAnimals, useChart } from "../hooks/useCatalog";
@@ -9,16 +9,20 @@ import {
   useDeleteAnimal,
   useRenameAnimal,
 } from "../hooks/useCatalogMutations";
+import { pickedCutHref, readPick } from "../../../shared/catalog/pick";
 import { localName } from "../../../shared/catalog/localName";
 import { preferredStyle, readStyle, saveStyle } from "../styleChoice";
 import styles from "./AnimalPage.module.css";
 import { ButcherChart } from "./ButcherChart";
 import { CutList } from "./CutList";
 import { NameAction } from "./NameForm";
+import { PickBanner } from "./PickBanner";
 
 function AnimalView({ animal }: { animal: Animal }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const pick = readPick(params);
   const [stored, setStored] = useState(readStyle);
   const preferred = preferredStyle(stored, i18n.language);
   const ref =
@@ -46,6 +50,7 @@ function AnimalView({ animal }: { animal: Animal }) {
 
   return (
     <section>
+      {pick && <PickBanner pick={pick} />}
       <h2>{localName(animal.names, i18n.language)}</h2>
       {animal.custom && (
         <div className={styles.actions}>
@@ -91,10 +96,14 @@ function AnimalView({ animal }: { animal: Animal }) {
             <ButcherChart
               chartId={chart.id}
               cuts={chart.cuts}
-              onSelect={(cutId) => void navigate(`/cuts/${cutId}`)}
+              onSelect={(cutId) =>
+                void navigate(
+                  pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`,
+                )
+              }
             />
           )}
-          <CutList cuts={chart.cuts} />
+          <CutList cuts={chart.cuts} pick={pick} />
           <NameAction
             button={t("catalog.edit.addCut")}
             onSubmit={addCut.mutateAsync}

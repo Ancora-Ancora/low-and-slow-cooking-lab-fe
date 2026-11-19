@@ -38,6 +38,10 @@
     "signInFailed": "Sign-in did not succeed. Please try again."
   },
   "catalog": {
+    "pick": {
+      "banner": "Pick a cut for your cook",
+      "cancel": "Cancel"
+    },
     "animals": {
       "title": "Animals"
     },

@@ -229,6 +229,70 @@ describe("CatalogSearch", () => {
     expect(router.state.location.pathname).toBe("/cuts/new-cut");
   });
 
+  describe("pick mode", () => {
+    async function search(text: string) {
+      const u = user();
+      await u.type(await openSearch(), text);
+      await settle(300);
+      await settle(10);
+      return u;
+    }
+
+    it("chooses a found cut instead of opening it", async () => {
+      stubApi({ petto: { exact: true, animals: [], cuts: [brisket] } });
+      const router = renderAt("/animals?pick=cook&cook=c1");
+      const u = await search("petto");
+      await u.click(
+        screen.getByRole("link", { name: "Punta di petto · Manzo · Italiano" }),
+      );
+      await settle(10);
+      expect(router.state.location.pathname).toBe("/cooks/c1/edit");
+      expect(router.state.location.search).toBe("?cut=beef-italian-7");
+    });
+
+    it("keeps the pick on a found animal", async () => {
+      stubApi({ manzo: { exact: true, animals: [beef], cuts: [] } });
+      const router = renderAt("/animals?pick=cook");
+      const u = await search("manzo");
+      await u.click(
+        within(screen.getByRole("list", { name: "Risultati" })).getByRole(
+          "link",
+          { name: "Manzo" },
+        ),
+      );
+      await settle(10);
+      expect(router.state.location.pathname).toBe("/animals/beef");
+      expect(router.state.location.search).toBe("?pick=cook");
+    });
+
+    it("keeps the pick on an animal added from the search", async () => {
+      stubApi({});
+      const router = renderAt("/animals?pick=cook");
+      const u = await search("capra");
+      await u.click(
+        screen.getByRole("button", { name: "Aggiungi «capra» come animale" }),
+      );
+      await settle(10);
+      expect(router.state.location.pathname).toBe("/animals/new1");
+      expect(router.state.location.search).toBe("?pick=cook");
+    });
+
+    it("chooses a cut added from the search", async () => {
+      stubApi({});
+      const router = renderAt("/animals?pick=cook");
+      const u = await search("spider steak");
+      await u.click(
+        screen.getByRole("button", {
+          name: "Aggiungi «spider steak» come taglio",
+        }),
+      );
+      await u.click(screen.getByRole("button", { name: "Manzo · Americano" }));
+      await settle(10);
+      expect(router.state.location.pathname).toBe("/cooks/new");
+      expect(router.state.location.search).toBe("?cut=new-cut");
+    });
+  });
+
   it("disables every chart choice while one add is pending", async () => {
     const fetchMock = stubApi({});
     const base = fetchMock.getMockImplementation()!;
