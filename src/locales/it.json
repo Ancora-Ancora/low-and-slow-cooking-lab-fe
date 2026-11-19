@@ -37,11 +37,6 @@
     "signIn": "Accedi / Registrati",
     "signInFailed": "L'accesso non è riuscito. Riprova."
   },
-  "home": {
-    "greeting": "Ciao, {{name}}!",
-    "empty": "Ancora nessuna cottura.",
-    "browse": "Sfoglia i tagli"
-  },
   "catalog": {
     "animals": {
       "title": "Animali"
@@ -89,6 +84,18 @@
     "wakeLock": {
       "label": "Tieni lo schermo acceso",
       "unavailable": "Non disponibile su questo dispositivo"
+    },
+    "home": {
+      "order": {
+        "label": "Ordine",
+        "custom": "Personalizzato",
+        "lastCooked": "Ultima cottura",
+        "rating": "Valutazione"
+      },
+      "browse": "Sfoglia i tagli",
+      "empty": "Ancora nessuna cottura.",
+      "newCook": "Nuova cottura",
+      "error": "Qualcosa è andato storto. Riprova."
     },
     "page": {
       "favorite": "Preferito",

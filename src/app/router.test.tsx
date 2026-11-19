@@ -70,8 +70,10 @@ describe("router", () => {
   it("signed-in user opens the root address", async () => {
     stubApi(200);
     renderAt("/");
-    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
-    expect(screen.getByText("No cooks yet.")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Browse cuts" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Custom" })).toBeChecked();
   });
 
   it("signed-out visitor opens the root address", async () => {
@@ -92,7 +94,9 @@ describe("router", () => {
         <RouterProvider router={router} />
       </AppProviders>,
     );
-    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Browse cuts" }),
+    ).toBeInTheDocument();
     await client
       .fetchQuery({
         queryKey: ["probe"],
@@ -120,7 +124,9 @@ describe("router", () => {
   it("keeps the home when a refetch of /api/me fails", async () => {
     stubApi(200);
     const router = renderAt("/");
-    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Browse cuts" }),
+    ).toBeInTheDocument();
     await router.navigate("/status");
     expect(await screen.findByRole("status")).toBeInTheDocument();
     stubApi(500);
@@ -128,7 +134,9 @@ describe("router", () => {
     await waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0);
     });
-    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Browse cuts" }),
+    ).toBeInTheDocument();
   });
 
   it("start sign-in from the welcome page", async () => {
@@ -161,7 +169,9 @@ describe("router", () => {
   it("signed-in user opens the welcome page", async () => {
     stubApi(200);
     renderAt("/welcome");
-    expect(await screen.findByText("Hello, Matteo!")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Browse cuts" }),
+    ).toBeInTheDocument();
   });
 
   it("open the status page signed out", async () => {

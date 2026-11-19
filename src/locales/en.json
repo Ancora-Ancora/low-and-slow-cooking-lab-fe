@@ -37,11 +37,6 @@
     "signIn": "Sign in / Sign up",
     "signInFailed": "Sign-in did not succeed. Please try again."
   },
-  "home": {
-    "greeting": "Hello, {{name}}!",
-    "empty": "No cooks yet.",
-    "browse": "Browse cuts"
-  },
   "catalog": {
     "animals": {
       "title": "Animals"
@@ -89,6 +84,18 @@
     "wakeLock": {
       "label": "Keep the screen on",
       "unavailable": "Not available on this device"
+    },
+    "home": {
+      "order": {
+        "label": "Order",
+        "custom": "Custom",
+        "lastCooked": "Last cooked",
+        "rating": "Rating"
+      },
+      "browse": "Browse cuts",
+      "empty": "No cooks yet.",
+      "newCook": "New cook",
+      "error": "Something went wrong. Try again."
     },
     "page": {
       "favorite": "Favorite",

@@ -64,7 +64,7 @@ describe("AccountMenu", () => {
   it("test sign out from the menu", async () => {
     const { fetchMock } = stubApi(true);
     renderAt("/");
-    await screen.findByText("Hello, Matteo!");
+    await screen.findByRole("link", { name: "Browse cuts" });
     const button = screen.getByRole("button", { name: "Account" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).not.toHaveAttribute("aria-controls");
@@ -91,7 +91,7 @@ describe("AccountMenu", () => {
   it("test sign out failure", async () => {
     stubApi(true, 500);
     renderAt("/");
-    await screen.findByText("Hello, Matteo!");
+    await screen.findByRole("link", { name: "Browse cuts" });
     const button = screen.getByRole("button", { name: "Account" });
     await userEvent.click(button);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
@@ -105,7 +105,7 @@ describe("AccountMenu", () => {
   it("test units selector shows the choice and saves a change", async () => {
     const { patches } = stubApi(true);
     renderAt("/");
-    await screen.findByText("Hello, Matteo!");
+    await screen.findByRole("link", { name: "Browse cuts" });
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
     const group = screen.getByRole("radiogroup", { name: "Units" });
     expect(group).toBeInTheDocument();

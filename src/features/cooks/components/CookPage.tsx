@@ -13,6 +13,7 @@ import { cookName } from "../cookName";
 import { useCook, useDeleteCook, useUpdateCook } from "../hooks/useCooks";
 import { CookedAgainDialog } from "./CookedAgainDialog";
 import { Flames } from "./Flames";
+import { parseLocalDay } from "../localDay";
 import { WakeLockToggle } from "./WakeLockToggle";
 import styles from "./CookPage.module.css";
 
@@ -23,12 +24,6 @@ const MEASURES = [
   ["core_temperature_c", "cooks.field.coreTemperature"],
   ["weight_kg", "cooks.field.weight"],
 ] as const satisfies readonly (readonly [MeasureField & keyof Cook, string])[];
-
-/** An ISO day as a local date: `new Date("2026-11-15")` would be UTC. */
-function localDay(iso: string): Date {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
 
 function CookView({ cook }: { cook: Cook }) {
   const { t, i18n } = useTranslation();
@@ -125,7 +120,7 @@ function CookView({ cook }: { cook: Cook }) {
         <dt>{t("cooks.field.lastCooked")}</dt>
         <dd>
           {new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(
-            localDay(cook.last_cooked),
+            parseLocalDay(cook.last_cooked),
           )}
         </dd>
       </dl>
