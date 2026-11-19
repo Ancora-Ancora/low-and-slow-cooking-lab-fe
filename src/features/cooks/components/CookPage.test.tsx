@@ -255,9 +255,14 @@ describe("CookPage", () => {
     );
     await userEvent.click(screen.getByLabelText("Rating: 4 of 5"));
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    // The dialog's own RatingInput also shows 4: wait for it to close, then
+    // read the page's read-only flames, which only a refetch can change.
     await vi.waitFor(() =>
-      expect(screen.getByLabelText("Rating: 4 of 5")).toBeInTheDocument(),
+      expect(document.querySelector("dialog[open]")).toBeNull(),
     );
+    expect(
+      await screen.findByRole("img", { name: "Rating: 4 of 5" }),
+    ).toBeInTheDocument();
     const post = fetchMock.mock.calls
       .map(([r]) => r)
       .find((r) => r.method === "POST")!;
