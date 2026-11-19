@@ -46,6 +46,7 @@ export function CooksHomePage() {
     order === "custom" && !filtered && !cooks.isPlaceholderData;
   // A 409 only means the list was stale: the refetch already shows the order.
   const orderFailed =
+    reorderable &&
     setCookOrder.isError &&
     !(
       setCookOrder.error instanceof ApiError &&
@@ -53,6 +54,7 @@ export function CooksHomePage() {
     );
 
   function choose(next: CookListOrder) {
+    setCookOrder.reset();
     setOrder(next);
     saveOrder(next);
   }
@@ -80,7 +82,10 @@ export function CooksHomePage() {
           type="search"
           maxLength={SEARCH_MAX}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setCookOrder.reset();
+            setText(e.target.value);
+          }}
         />
       </div>
       <CookFilters
@@ -88,6 +93,7 @@ export function CooksHomePage() {
         animal={animal}
         method={method}
         onChange={(next) => {
+          setCookOrder.reset();
           setAnimal(next.animal);
           setMethod(next.method);
         }}

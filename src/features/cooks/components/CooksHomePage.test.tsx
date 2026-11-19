@@ -207,7 +207,7 @@ describe("CooksHomePage", () => {
 
     const cardNames = () =>
       screen
-        .getAllByRole("link", { name: /Brisket|Ribs|Pulled/ })
+        .getAllByRole("link", { name: /Brisket|Ribs|Pulled|Chops/ })
         .map((link) => link.querySelector("strong")!.textContent);
 
     it("moves a cook up within its group and saves the order", async () => {
@@ -216,16 +216,16 @@ describe("CooksHomePage", () => {
       await screen.findByRole("link", { name: /Ribs/ });
       expect(
         screen.getByRole("button", { name: "Sposta su: Brisket" }),
-      ).toBeDisabled();
+      ).toHaveAttribute("aria-disabled", "true");
       expect(
         screen.getByRole("button", { name: "Sposta giù: Ribs" }),
-      ).toBeDisabled();
+      ).toHaveAttribute("aria-disabled", "true");
       expect(
         screen.getByRole("button", { name: "Sposta su: Pulled" }),
-      ).toBeDisabled();
+      ).toHaveAttribute("aria-disabled", "true");
       expect(
         screen.getByRole("button", { name: "Sposta giù: Pulled" }),
-      ).toBeDisabled();
+      ).toHaveAttribute("aria-disabled", "true");
       expect(
         screen.getByRole("button", { name: "Trascina: Ribs" }),
       ).toBeInTheDocument();
@@ -244,6 +244,32 @@ describe("CooksHomePage", () => {
       renderAt();
       await screen.findByRole("link", { name: /Ribs/ });
       expect(cardNames()).toEqual(["Pulled", "Ribs", "Brisket"]);
+    });
+
+    it("keeps focus on the moved cook and announces its place", async () => {
+      const chops = cookFixture({ id: "c4", name: "Chops" });
+      stubServer([brisket, ribs, chops]);
+      renderAt();
+      await screen.findByRole("link", { name: /Chops/ });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Sposta giù: Brisket" }),
+      );
+      expect(cardNames()).toEqual(["Ribs", "Brisket", "Chops"]);
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Sposta giù: Brisket" }),
+      );
+      const status = screen.getByText("Brisket è in posizione 2 di 3.");
+      expect(status).toHaveAttribute("aria-live", "polite");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Sposta su: Brisket" }),
+      );
+      expect(cardNames()).toEqual(["Brisket", "Ribs", "Chops"]);
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Sposta giù: Brisket" }),
+      );
+      expect(status).toHaveTextContent("Brisket è in posizione 1 di 3.");
     });
 
     it("refetches the list when the order is stale", async () => {
@@ -284,6 +310,37 @@ describe("CooksHomePage", () => {
       );
       expect(screen.queryByRole("button", { name: /Trascina/ })).toBeNull();
       expect(screen.getByRole("link", { name: /Ribs/ })).toBeInTheDocument();
+    });
+
+    it("offers no reordering while searching", async () => {
+      stubServer([brisket, ribs]);
+      renderAt();
+      await screen.findByRole("button", { name: "Sposta su: Ribs" });
+      await userEvent.type(
+        screen.getByRole("searchbox", { name: "Cerca" }),
+        "rib",
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: /Sposta/ })).toBeNull(),
+      );
+      expect(screen.queryByRole("button", { name: /Trascina/ })).toBeNull();
+    });
+
+    it("drops the save failure once reordering is not offered", async () => {
+      stubServer([brisket, ribs], 500);
+      renderAt();
+      await screen.findByRole("link", { name: /Ribs/ });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Sposta su: Ribs" }),
+      );
+      await screen.findByText("Ordine non salvato. Riprova.");
+      await userEvent.click(screen.getByRole("radio", { name: "Valutazione" }));
+      expect(screen.queryByText("Ordine non salvato. Riprova.")).toBeNull();
+      await userEvent.click(
+        screen.getByRole("radio", { name: "Personalizzato" }),
+      );
+      await screen.findByRole("button", { name: "Sposta su: Ribs" });
+      expect(screen.queryByText("Ordine non salvato. Riprova.")).toBeNull();
     });
 
     it("offers no reordering in the rating order", async () => {

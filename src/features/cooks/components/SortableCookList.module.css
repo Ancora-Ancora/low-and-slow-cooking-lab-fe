@@ -25,7 +25,7 @@
   color: inherit;
 }
 
-.button:disabled {
+.button[aria-disabled="true"] {
   opacity: 0.3;
 }
 
@@ -46,4 +46,14 @@
 
 .handle svg {
   stroke-width: 3;
+}
+
+/* Read by screen readers only. */
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

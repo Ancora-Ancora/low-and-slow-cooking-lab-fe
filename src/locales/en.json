@@ -105,11 +105,11 @@
       "moveUp": "Move up: {{name}}",
       "moveDown": "Move down: {{name}}",
       "drag": "Drag: {{name}}",
+      "position": "{{name}} is at position {{position}} of {{count}}.",
       "reorderError": "Order not saved. Try again.",
       "dragging": {
         "instructions": "To pick up a cook, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
         "start": "Picked up {{name}}.",
-        "over": "{{name}} is at position {{position}} of {{count}}.",
         "end": "{{name}} dropped at position {{position}} of {{count}}.",
         "cancel": "Moving {{name}} cancelled."
       }
