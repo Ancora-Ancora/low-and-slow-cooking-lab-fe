@@ -84,5 +84,29 @@
     "title": "Sei offline",
     "body": "Quest'app ha bisogno di una connessione.",
     "retry": "Riprova"
+  },
+  "cooks": {
+    "page": {
+      "favorite": "Preferito",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "confirmDelete": "Eliminare questa cottura?",
+      "error": "Qualcosa è andato storto. Riprova."
+    },
+    "field": {
+      "cut": "Taglio",
+      "animal": "Animale",
+      "method": "Metodo",
+      "cookingTemperature": "Temperatura di cottura",
+      "coreTemperature": "Temperatura al cuore",
+      "weight": "Peso",
+      "time": "Tempo di cottura",
+      "rating": "Valutazione",
+      "lastCooked": "Ultima cottura",
+      "notes": "Note"
+    },
+    "rating": {
+      "value": "Valutazione: {{rating}} su 5"
+    }
   }
 }

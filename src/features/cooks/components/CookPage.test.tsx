@@ -1,0 +1,174 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { routes } from "../../../app/router";
+import { initI18n } from "../../../shared/i18n";
+import { cookFixture } from "../../../test/cook";
+import { meFixture } from "../../../test/me";
+import { renderWithProviders } from "../../../test/render";
+import type { Cook } from "../api";
+
+function stubApi(initial: Cook | null, me = meFixture()) {
+  let cook = initial;
+  const fetchMock = vi.fn((request: Request) => {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/me") return Promise.resolve(Response.json(me));
+    if (url.pathname === "/api/cooks/c1") {
+      if (!cook) {
+        return Promise.resolve(
+          Response.json({ title: "Not Found" }, { status: 404 }),
+        );
+      }
+      if (request.method === "DELETE") {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (request.method === "PATCH") {
+        return request
+          .clone()
+          .json()
+          .then((body: object) => {
+            cook = { ...cook!, ...body };
+            return Response.json(cook);
+          });
+      }
+      return Promise.resolve(Response.json(cook));
+    }
+    return new Promise<Response>(() => {});
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  renderWithProviders(<RouterProvider router={router} />);
+  return router;
+}
+
+const methods = (fetchMock: ReturnType<typeof stubApi>) =>
+  fetchMock.mock.calls.map(([r]) => r.method);
+
+describe("CookPage", () => {
+  beforeEach(() => initI18n("en"));
+
+  it("shows the cook with metric measures", async () => {
+    stubApi(
+      cookFixture({
+        name: "Sunday brisket",
+        cooking_temperature_c: 107.22,
+        core_temperature_c: 95,
+        weight_kg: 5.5,
+        cooking_time_min: 750,
+        notes: "Wrap at the stall",
+        rating: 4,
+      }),
+    );
+    renderAt("/cooks/c1");
+    expect(
+      await screen.findByRole("heading", { name: "Sunday brisket" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("107.2 °C")).toBeInTheDocument();
+    expect(screen.getByText("95 °C")).toBeInTheDocument();
+    expect(screen.getByText("5.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("12 h 30 min")).toBeInTheDocument();
+    expect(screen.getByText("Wrap at the stall")).toBeInTheDocument();
+    expect(screen.getByText("Smoked")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Brisket/ })).toHaveAttribute(
+      "href",
+      "/cuts/beef-italian-7",
+    );
+    expect(screen.getByText("Beef")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rating: 4 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      "/cooks/c1/edit",
+    );
+  });
+
+  it("names an unnamed cook after its cut", async () => {
+    stubApi(cookFixture());
+    renderAt("/cooks/c1");
+    expect(
+      await screen.findByRole("heading", { name: "Brisket" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the last cooked day as a local date", async () => {
+    stubApi(cookFixture({ last_cooked: "2026-11-15" }));
+    renderAt("/cooks/c1");
+    await screen.findByRole("heading", { name: "Brisket" });
+    expect(screen.getByText("November 15, 2026")).toBeInTheDocument();
+  });
+
+  it("omits the measures a cook does not have", async () => {
+    stubApi(cookFixture());
+    renderAt("/cooks/c1");
+    await screen.findByRole("heading", { name: "Brisket" });
+    expect(screen.queryByText(/°/)).toBeNull();
+    expect(screen.queryByText(/kg/)).toBeNull();
+    expect(screen.queryByText(/min/)).toBeNull();
+  });
+
+  it("shows US units in °F", async () => {
+    stubApi(
+      cookFixture({ cooking_temperature_c: 107.22, weight_kg: 5.5 }),
+      meFixture({ units: "us" }),
+    );
+    renderAt("/cooks/c1");
+    expect(await screen.findByText("225 °F")).toBeInTheDocument();
+    expect(screen.getByText("12.13 lb")).toBeInTheDocument();
+  });
+
+  it("toggles the favorite", async () => {
+    const fetchMock = stubApi(cookFixture());
+    renderAt("/cooks/c1");
+    const toggle = await screen.findByRole("button", { name: "Favorite" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(toggle);
+    const patch = fetchMock.mock.calls
+      .map(([r]) => r)
+      .find((r) => r.method === "PATCH")!;
+    expect(await patch.clone().json()).toEqual({ favorite: true });
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
+    );
+  });
+
+  it("deletes the cook once confirmed and goes home", async () => {
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    const fetchMock = stubApi(cookFixture());
+    const router = renderAt("/cooks/c1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(methods(fetchMock)).toContain("DELETE");
+  });
+
+  it("does not delete when the confirmation is cancelled", async () => {
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => false),
+    );
+    const fetchMock = stubApi(cookFixture());
+    const router = renderAt("/cooks/c1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    expect(methods(fetchMock)).not.toContain("DELETE");
+    expect(router.state.location.pathname).toBe("/cooks/c1");
+  });
+
+  it("shows the error page with 404 for an unknown cook", async () => {
+    stubApi(null);
+    renderAt("/cooks/c1");
+    expect(await screen.findByText(/404/)).toBeInTheDocument();
+  });
+});

@@ -84,5 +84,29 @@
     "title": "You're offline",
     "body": "This app needs a connection.",
     "retry": "Retry"
+  },
+  "cooks": {
+    "page": {
+      "favorite": "Favorite",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this cook?",
+      "error": "Something went wrong. Try again."
+    },
+    "field": {
+      "cut": "Cut",
+      "animal": "Animal",
+      "method": "Method",
+      "cookingTemperature": "Cooking temperature",
+      "coreTemperature": "Core temperature",
+      "weight": "Weight",
+      "time": "Cooking time",
+      "rating": "Rating",
+      "lastCooked": "Last cooked",
+      "notes": "Notes"
+    },
+    "rating": {
+      "value": "Rating: {{rating}} of 5"
+    }
   }
 }

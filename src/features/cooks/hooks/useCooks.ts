@@ -1,0 +1,92 @@
+import { useEffect, useRef } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+import {
+  deleteCook,
+  getCook,
+  getCookFacets,
+  listCooks,
+  updateCook,
+  type Cook,
+  type CookFacets,
+  type CookListParams,
+  type CookUpdate,
+} from "../api";
+import { ApiError } from "../../../shared/api/errors";
+
+/**
+ * Every error but a 401 reaches `RouteError`. A 401 means the session is
+ * gone: the query cache clears `["me"]` and `RequireUser` shows the welcome
+ * page instead.
+ */
+function throwUnlessSignedOut(error: Error): boolean {
+  return !(error instanceof ApiError && error.status === 401);
+}
+
+/** Prefix of every cook query; every cook mutation invalidates it. */
+export const COOKS_QUERY_KEY = ["cooks"] as const;
+
+export function useCooks(params: CookListParams): UseQueryResult<Cook[]> {
+  return useQuery({
+    queryKey: [...COOKS_QUERY_KEY, "list", params],
+    queryFn: () => listCooks(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCook(id: string): UseQueryResult<Cook> {
+  return useQuery({
+    queryKey: [...COOKS_QUERY_KEY, "cook", id],
+    queryFn: () => getCook(id),
+    throwOnError: throwUnlessSignedOut,
+  });
+}
+
+export function useCookFacets(): UseQueryResult<CookFacets> {
+  return useQuery({
+    queryKey: [...COOKS_QUERY_KEY, "facets"],
+    queryFn: getCookFacets,
+  });
+}
+
+export function useUpdateCook(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CookUpdate) => updateCook(id, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
+  });
+}
+
+// A delete leaves its page; only once that page has unmounted are the cook's
+// own queries dropped and the rest refreshed, so the page being left can
+// never refetch its own 404. `leave` navigates away.
+export function useDeleteCook(id: string, leave: () => void) {
+  const queryClient = useQueryClient();
+  const deleted = useRef(false);
+  const latest = useRef({ id, queryClient });
+  useEffect(() => {
+    latest.current = { id, queryClient };
+  });
+  useEffect(
+    () => () => {
+      if (!deleted.current) return;
+      const { id: removed, queryClient: client } = latest.current;
+      client.removeQueries({ queryKey: [...COOKS_QUERY_KEY, "cook", removed] });
+      void client.invalidateQueries({ queryKey: COOKS_QUERY_KEY });
+    },
+    [],
+  );
+  return useMutation({
+    mutationFn: async () => {
+      await deleteCook(id);
+      deleted.current = true;
+      leave();
+    },
+  });
+}
