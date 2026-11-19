@@ -1,10 +1,16 @@
 import type { RouteObject } from "react-router";
 import { AnimalsPage } from "./components/AnimalsPage";
 import { AnimalPage } from "./components/AnimalPage";
-import { CutPage } from "./components/CutPage";
+import { CutPage, type CutPageExtra } from "./components/CutPage";
 
-export const catalogRoutes: RouteObject[] = [
-  { path: "animals", element: <AnimalsPage /> },
-  { path: "animals/:animalId", element: <AnimalPage /> },
-  { path: "cuts/:cutId", element: <CutPage /> },
-];
+export type CatalogRoutesOptions = { cutPageExtra?: CutPageExtra };
+
+export function catalogRoutes(
+  options: CatalogRoutesOptions = {},
+): RouteObject[] {
+  return [
+    { path: "animals", element: <AnimalsPage /> },
+    { path: "animals/:animalId", element: <AnimalPage /> },
+    { path: "cuts/:cutId", element: <CutPage extra={options.cutPageExtra} /> },
+  ];
+}

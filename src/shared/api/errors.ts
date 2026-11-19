@@ -10,6 +10,7 @@ export class ApiError extends Error {
   readonly detail?: string;
   readonly errors?: ValidationErrorItem[];
   readonly existing?: ExistingRef;
+  readonly cooksInUse?: number;
 
   constructor(
     status: number,
@@ -18,6 +19,7 @@ export class ApiError extends Error {
       detail?: string;
       errors?: ValidationErrorItem[];
       existing?: ExistingRef;
+      cooksInUse?: number;
     },
   ) {
     super(problem?.title ?? `HTTP ${status}`);
@@ -27,6 +29,7 @@ export class ApiError extends Error {
     this.detail = problem?.detail;
     this.errors = problem?.errors;
     this.existing = problem?.existing;
+    this.cooksInUse = problem?.cooksInUse;
   }
 }
 
@@ -48,6 +51,7 @@ export function toApiError(response: Response, body: unknown): ApiError {
     detail: body.detail ?? undefined,
     errors: body.errors ?? undefined,
     existing: body.existing ?? undefined,
+    cooksInUse: body.cooks_in_use ?? undefined,
   });
 }
 

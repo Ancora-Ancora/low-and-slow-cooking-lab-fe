@@ -63,6 +63,8 @@
       "open": "Aprilo",
       "invalid": "Questo nome non è valido.",
       "error": "Qualcosa è andato storto. Riprova.",
+      "inUse_one": "Usato da {{count}} cottura",
+      "inUse_other": "Usato da {{count}} cotture",
       "addAnimal": "Aggiungi animale",
       "addCut": "Aggiungi taglio",
       "rename": "Rinomina",
@@ -85,6 +87,11 @@
     "retry": "Riprova"
   },
   "cooks": {
+    "cutCooks": {
+      "title": "Le tue cotture",
+      "empty": "Non hai ancora cucinato questo taglio.",
+      "new": "Nuova cottura con questo taglio"
+    },
     "wakeLock": {
       "label": "Tieni lo schermo acceso",
       "unavailable": "Non disponibile su questo dispositivo"

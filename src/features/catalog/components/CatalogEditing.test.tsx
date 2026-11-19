@@ -328,6 +328,33 @@ describe("catalog editing", () => {
     expect(screen.getByRole("button", { name: "Elimina" })).toBeEnabled();
   });
 
+  it.each([
+    ["/cuts/beef-american-101", "Elimina", "Usato da 2 cotture"],
+    ["/animals/a1b2", "Elimina", "Usato da 2 cotture"],
+  ])("keeps %s and says it is in use on a 409", async (path, name, text) => {
+    const fetchMock = stubApi();
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((request: Request) =>
+      request.method === "DELETE"
+        ? Promise.resolve(
+            Response.json(
+              {
+                title: "Conflict",
+                status: 409,
+                cooks_in_use: 2,
+              },
+              { status: 409 },
+            ),
+          )
+        : base(request),
+    );
+    vi.stubGlobal("confirm", () => true);
+    const router = renderAt(path);
+    await userEvent.click(await screen.findByRole("button", { name }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(router.state.location.pathname).toBe(path);
+  });
+
   it("disables Delete while the request is pending", async () => {
     const fetchMock = stubApi();
     const base = fetchMock.getMockImplementation()!;

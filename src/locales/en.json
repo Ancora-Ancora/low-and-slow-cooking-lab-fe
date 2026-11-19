@@ -63,6 +63,8 @@
       "open": "Open it",
       "invalid": "This name is not valid.",
       "error": "Something went wrong. Try again.",
+      "inUse_one": "Used by {{count}} cook",
+      "inUse_other": "Used by {{count}} cooks",
       "addAnimal": "Add animal",
       "addCut": "Add cut",
       "rename": "Rename",
@@ -85,6 +87,11 @@
     "retry": "Retry"
   },
   "cooks": {
+    "cutCooks": {
+      "title": "Your cooks",
+      "empty": "You have not cooked this cut yet.",
+      "new": "New cook with this cut"
+    },
     "wakeLock": {
       "label": "Keep the screen on",
       "unavailable": "Not available on this device"

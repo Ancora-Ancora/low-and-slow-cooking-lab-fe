@@ -12,6 +12,7 @@ import {
 import { pickedCutHref, readPick } from "../../../shared/catalog/pick";
 import { localName } from "../../../shared/catalog/localName";
 import { preferredStyle, readStyle, saveStyle } from "../styleChoice";
+import { deleteFailureText } from "./deleteFailure";
 import styles from "./AnimalPage.module.css";
 import { ButcherChart } from "./ButcherChart";
 import { CutList } from "./CutList";
@@ -68,7 +69,9 @@ function AnimalView({ animal }: { animal: Animal }) {
           >
             {t("catalog.edit.delete")}
           </button>
-          {remove.isError && <p role="alert">{t("catalog.edit.error")}</p>}
+          {remove.isError && (
+            <p role="alert">{deleteFailureText(remove.error, t)}</p>
+          )}
         </div>
       )}
       {choices.length > 1 && (
