@@ -13,6 +13,7 @@ import { cookName } from "../cookName";
 import { useCook, useDeleteCook, useUpdateCook } from "../hooks/useCooks";
 import { CookedAgainDialog } from "./CookedAgainDialog";
 import { Flames } from "./Flames";
+import { WakeLockToggle } from "./WakeLockToggle";
 import styles from "./CookPage.module.css";
 
 type Me = components["schemas"]["Me"];
@@ -76,6 +77,7 @@ function CookView({ cook }: { cook: Cook }) {
           {t("cooks.page.delete")}
         </button>
       </div>
+      <WakeLockToggle />
       <CookedAgainDialog
         cook={cook}
         open={again}

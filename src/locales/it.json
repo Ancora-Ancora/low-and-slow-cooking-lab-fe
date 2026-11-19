@@ -86,6 +86,10 @@
     "retry": "Riprova"
   },
   "cooks": {
+    "wakeLock": {
+      "label": "Tieni lo schermo acceso",
+      "unavailable": "Non disponibile su questo dispositivo"
+    },
     "page": {
       "favorite": "Preferito",
       "edit": "Modifica",

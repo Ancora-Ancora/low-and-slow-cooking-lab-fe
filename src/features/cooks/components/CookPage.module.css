@@ -50,3 +50,15 @@
   background: var(--color-accent);
   color: var(--color-accent-contrast);
 }
+
+.wakeLock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.wakeLock button[aria-checked="true"] {
+  font-weight: bold;
+}

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { cookFixture } from "../../../test/cook";
@@ -63,8 +63,58 @@ function renderAt(path: string) {
 const methods = (fetchMock: ReturnType<typeof stubApi>) =>
   fetchMock.mock.calls.map(([r]) => r.method);
 
+function stubWakeLock(request: () => Promise<unknown>) {
+  Object.defineProperty(navigator, "wakeLock", {
+    configurable: true,
+    value: { request: vi.fn(request) },
+  });
+}
+
+const grant = () =>
+  Promise.resolve(
+    Object.assign(new EventTarget(), {
+      released: false,
+      release: () => Promise.resolve(),
+    }),
+  );
+
 describe("CookPage", () => {
   beforeEach(() => initI18n("en"));
+  afterEach(() => Reflect.deleteProperty(navigator, "wakeLock"));
+
+  it("shows no wake lock toggle without wake lock support", async () => {
+    stubApi(cookFixture());
+    renderAt("/cooks/c1");
+    await screen.findByRole("heading", { name: "Brisket" });
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("keeps the screen on by default and lets the user switch it off", async () => {
+    stubWakeLock(grant);
+    stubApi(cookFixture());
+    renderAt("/cooks/c1");
+    const toggle = await screen.findByRole("switch", {
+      name: "Keep the screen on",
+    });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("says the lock is not available when the device refuses it after a tap", async () => {
+    stubWakeLock(() =>
+      Promise.reject(new DOMException("denied", "NotAllowedError")),
+    );
+    stubApi(cookFixture());
+    renderAt("/cooks/c1");
+    await screen.findByRole("switch", { name: "Keep the screen on" });
+    await userEvent.click(document.body);
+    expect(
+      await screen.findByText("Not available on this device"),
+    ).toBeInTheDocument();
+  });
 
   it("shows the cook with metric measures", async () => {
     stubApi(
