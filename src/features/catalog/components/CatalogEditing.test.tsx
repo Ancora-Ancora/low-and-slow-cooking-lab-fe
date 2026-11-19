@@ -22,6 +22,11 @@ function makeCut(chart: string, number: number, it: string, custom = false) {
   };
 }
 
+/** Like the be: the highest catalog (not custom) number of the chart, plus one. */
+function nextNumber(list: Cut[]) {
+  return Math.max(0, ...list.filter((c) => !c.custom).map((c) => c.number)) + 1;
+}
+
 /** A tiny stateful fake of the catalog API. */
 function stubApi() {
   const beefRef = { id: "beef", names: { it: "Manzo", en: "Beef" } };
@@ -50,6 +55,7 @@ function stubApi() {
     "beef-italian": [makeCut("beef-italian", 7, "Punta di petto")],
     "beef-american": [
       makeCut("beef-american", 1, "Chuck"),
+      makeCut("beef-american", 31, "Shank"),
       makeCut("beef-american", 101, "Mio americano", true),
     ],
     "a1b2-chart": [makeCut("a1b2-chart", 1, "Spalla", true)],
@@ -133,7 +139,7 @@ function stubApi() {
         );
       }
       const list = cuts[chartCuts];
-      const created = makeCut(chartCuts, 100 + list.length, name, true);
+      const created = makeCut(chartCuts, nextNumber(list), name, true);
       list.push(created);
       return Response.json(detail(created), { status: 201 });
     }
@@ -182,7 +188,7 @@ describe("catalog editing", () => {
     sessionStorage.setItem("lsl.catalog.style", "american");
   });
 
-  it("adds a cut that appears last in the list", async () => {
+  it("adds a cut to the American chart, last, with number 32", async () => {
     stubApi();
     renderAt("/animals/beef");
     await userEvent.click(
@@ -193,7 +199,7 @@ describe("catalog editing", () => {
     const list = await screen.findByRole("list", { name: "Tagli" });
     await vi.waitFor(() => {
       const items = within(list).getAllByRole("listitem");
-      expect(items.at(-1)).toHaveTextContent("Spider steak");
+      expect(items.at(-1)).toHaveTextContent("32 · Spider steak");
     });
     expect(screen.queryByLabelText("Nome")).toBeNull();
   });
