@@ -8,7 +8,13 @@
   "account": {
     "menu": "Account",
     "signOut": "Sign out",
-    "signOutFailed": "Sign-out did not succeed. Please try again."
+    "signOutFailed": "Sign-out did not succeed. Please try again.",
+    "units": {
+      "label": "Units",
+      "metric": "Metric (°C, kg)",
+      "us": "US (°F, lb)",
+      "saveFailed": "Units not saved. Try again."
+    }
   },
   "language": {
     "label": "Language"
@@ -32,12 +38,11 @@
     "signIn": "Sign in / Sign up",
     "signInFailed": "Sign-in did not succeed. Please try again."
   },
-  "home": {
-    "greeting": "Hello, {{name}}!",
-    "empty": "No cooks yet.",
-    "browse": "Browse cuts"
-  },
   "catalog": {
+    "pick": {
+      "banner": "Pick a cut for your cook",
+      "cancel": "Cancel"
+    },
     "animals": {
       "title": "Animals"
     },
@@ -59,6 +64,8 @@
       "open": "Open it",
       "invalid": "This name is not valid.",
       "error": "Something went wrong. Try again.",
+      "inUse_one": "Used by {{count}} cook",
+      "inUse_other": "Used by {{count}} cooks",
       "addAnimal": "Add animal",
       "addCut": "Add cut",
       "rename": "Rename",
@@ -79,5 +86,103 @@
     "title": "You're offline",
     "body": "This app needs a connection.",
     "retry": "Retry"
+  },
+  "cooks": {
+    "cutCooks": {
+      "title": "Your cooks",
+      "empty": "You have not cooked this cut yet.",
+      "new": "New cook with this cut"
+    },
+    "wakeLock": {
+      "label": "Keep the screen on",
+      "unavailable": "Not available on this device"
+    },
+    "home": {
+      "order": {
+        "label": "Order",
+        "custom": "Custom",
+        "lastCooked": "Last cooked",
+        "rating": "Rating"
+      },
+      "search": "Search",
+      "filter": {
+        "animal": "Animal",
+        "method": "Method"
+      },
+      "noMatch": "No cooks match.",
+      "browse": "Browse cuts",
+      "empty": "No cooks yet.",
+      "newCook": "New cook",
+      "error": "Something went wrong. Try again.",
+      "moveUp": "Move up: {{name}}",
+      "moveDown": "Move down: {{name}}",
+      "drag": "Drag: {{name}}",
+      "position": "{{name}} is at position {{position}} of {{count}}.",
+      "reorderError": "Order not saved. Try again.",
+      "dragging": {
+        "instructions": "To pick up a cook, press Space or Enter. Move it with the arrow keys, press Space or Enter again to drop it, or Escape to cancel.",
+        "start": "Picked up {{name}}.",
+        "end": "{{name}} dropped at position {{position}} of {{count}}.",
+        "cancel": "Moving {{name}} cancelled."
+      }
+    },
+    "page": {
+      "favorite": "Favorite",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this cook?",
+      "error": "Something went wrong. Try again.",
+      "cookedAgain": "Cooked again"
+    },
+    "again": {
+      "title": "Cooked again",
+      "day": "Day",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "field": {
+      "cut": "Cut",
+      "animal": "Animal",
+      "method": "Method",
+      "cookingTemperature": "Cooking temperature",
+      "coreTemperature": "Core temperature",
+      "weight": "Weight",
+      "time": "Cooking time",
+      "rating": "Rating",
+      "lastCooked": "Last cooked",
+      "notes": "Notes"
+    },
+    "rating": {
+      "value": "Rating: {{rating}} of 5"
+    },
+    "form": {
+      "titleNew": "New cook",
+      "titleEdit": "Edit cook",
+      "name": "Name",
+      "withUnit": "{{label}} ({{unit}})",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "save": "Save",
+      "changeCut": "Change cut",
+      "discardForCut": "Discard your unsaved changes and pick another cut?",
+      "chooseCut": "Choose a cut",
+      "noCut": "Choose the cut you cooked first.",
+      "methodRequired": "Enter the method.",
+      "range": "Enter a value from {{min}} to {{max}} {{unit}}.",
+      "timeRange": "Enter a time from 1 minute to 336 hours.",
+      "error": "Something went wrong. Try again.",
+      "noRating": "No rating",
+      "dayInvalid": "Enter a day no later than today."
+    },
+    "methods": {
+      "starter": {
+        "sousVide": "sous-vide",
+        "smoker": "smoker",
+        "oven": "oven",
+        "barbecue": "barbecue",
+        "kamado": "kamado",
+        "slowCooker": "slow cooker"
+      }
+    }
   }
 }

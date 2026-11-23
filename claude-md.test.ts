@@ -12,6 +12,17 @@ function layoutSection(): string {
   return text.slice(start, end);
 }
 
+function modules(dir: string): string[] {
+  return readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+    .filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
+    .map((path) =>
+      path
+        .split("/")
+        .pop()!
+        .replace(/\.tsx?$/, ""),
+    );
+}
+
 function entries(dir: string): string[] {
   return readdirSync(join(root, dir), { withFileTypes: true })
     .filter((entry) => !/\.test\.tsx?$|\.module\.css$/.test(entry.name))
@@ -24,6 +35,14 @@ describe("CLAUDE.md Layout", () => {
   it("names every feature folder", () => {
     const missing = entries("src/features").filter(
       (name) => !layout.includes(`features/${name}/`),
+    );
+
+    expect(missing).toEqual([]);
+  });
+
+  it("names every module of the cooks feature", () => {
+    const missing = modules("src/features/cooks").filter(
+      (name) => !new RegExp(`\\b${name}\\b`).test(layout),
     );
 
     expect(missing).toEqual([]);

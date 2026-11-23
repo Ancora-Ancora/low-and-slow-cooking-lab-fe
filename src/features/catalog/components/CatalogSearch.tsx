@@ -1,10 +1,15 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { SEARCH_MAX, useAnimals, useCatalogSearch } from "../hooks/useCatalog";
 import { useAddAnimal } from "../hooks/useCatalogMutations";
-import { useDebounced } from "../hooks/useDebounced";
-import { localName } from "../localName";
+import { useDebounced } from "../../../shared/hooks/useDebounced";
+import {
+  pickedCutHref,
+  readPick,
+  withPick,
+} from "../../../shared/catalog/pick";
+import { localName } from "../../../shared/catalog/localName";
 import styles from "./CatalogSearch.module.css";
 import { ChartPicker } from "./ChartPicker";
 import { failureOf, type Failure } from "./failure";
@@ -17,6 +22,10 @@ export function CatalogSearch() {
   const { t, i18n } = useTranslation();
   const inputId = useId();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const pick = readPick(params);
+  const cutHref = (cutId: string) =>
+    pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`;
   const [text, setText] = useState("");
   const q = useDebounced(text, DEBOUNCE_MS).trim();
   const search = useCatalogSearch(q);
@@ -53,14 +62,17 @@ export function CatalogSearch() {
         <ul className={styles.list} aria-label={t("catalog.search.results")}>
           {result.animals.map((animal) => (
             <li key={`a-${animal.id}`}>
-              <Link to={`/animals/${animal.id}`} className={styles.row}>
+              <Link
+                to={withPick(`/animals/${animal.id}`, pick)}
+                className={styles.row}
+              >
                 {localName(animal.names, i18n.language)}
               </Link>
             </li>
           ))}
           {result.cuts.map((cut) => (
             <li key={`c-${cut.id}`}>
-              <Link to={`/cuts/${cut.id}`} className={styles.row}>
+              <Link to={cutHref(cut.id)} className={styles.row}>
                 {[
                   localName(cut.names, i18n.language),
                   localName(cut.chart.animal.names, i18n.language),
@@ -86,7 +98,8 @@ export function CatalogSearch() {
             onClick={() => {
               setFailure(null);
               addAnimal.mutateAsync(q).then(
-                (animal) => void navigate(`/animals/${animal.id}`),
+                (animal) =>
+                  void navigate(withPick(`/animals/${animal.id}`, pick)),
                 (error: unknown) => setFailure(failureOf(error)),
               );
             }}
@@ -104,7 +117,7 @@ export function CatalogSearch() {
             <ChartPicker
               animals={animals}
               name={q}
-              onDone={(cut) => void navigate(`/cuts/${cut.id}`)}
+              onDone={(cut) => void navigate(cutHref(cut.id))}
             />
           )}
           {failure && <FailureNotice failure={failure} />}

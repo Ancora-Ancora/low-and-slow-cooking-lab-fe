@@ -204,6 +204,22 @@ describe("catalog editing", () => {
     expect(screen.queryByLabelText("Nome")).toBeNull();
   });
 
+  it("lets a cut added in pick mode be chosen", async () => {
+    stubApi();
+    const router = renderAt("/animals/beef?pick=cook");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aggiungi taglio" }),
+    );
+    await userEvent.type(screen.getByLabelText("Nome"), "Spider steak");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    const list = await screen.findByRole("list", { name: "Tagli" });
+    await userEvent.click(
+      await within(list).findByRole("link", { name: "32 · Spider steak" }),
+    );
+    expect(router.state.location.pathname).toBe("/cooks/new");
+    expect(router.state.location.search).toBe("?cut=beef-american-32");
+  });
+
   it("puts the focus in the name field when the form opens", async () => {
     stubApi();
     renderAt("/animals/beef");
@@ -310,6 +326,33 @@ describe("catalog editing", () => {
     );
     expect(router.state.location.pathname).toBe("/cuts/a1b2-chart-1");
     expect(screen.getByRole("button", { name: "Elimina" })).toBeEnabled();
+  });
+
+  it.each([
+    ["/cuts/beef-american-101", "Elimina", "Usato da 2 cotture"],
+    ["/animals/a1b2", "Elimina", "Usato da 2 cotture"],
+  ])("keeps %s and says it is in use on a 409", async (path, name, text) => {
+    const fetchMock = stubApi();
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((request: Request) =>
+      request.method === "DELETE"
+        ? Promise.resolve(
+            Response.json(
+              {
+                title: "Conflict",
+                status: 409,
+                cooks_in_use: 2,
+              },
+              { status: 409 },
+            ),
+          )
+        : base(request),
+    );
+    vi.stubGlobal("confirm", () => true);
+    const router = renderAt(path);
+    await userEvent.click(await screen.findByRole("button", { name }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(router.state.location.pathname).toBe(path);
   });
 
   it("disables Delete while the request is pending", async () => {

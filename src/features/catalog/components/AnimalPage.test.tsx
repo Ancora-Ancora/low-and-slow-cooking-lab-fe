@@ -221,4 +221,80 @@ describe("AnimalPage", () => {
     renderAt("/animals/nope");
     expect(await screen.findByText(/404/)).toBeInTheDocument();
   });
+
+  describe("pick mode", () => {
+    it("shows the banner and cancels back to the home", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook");
+      expect(
+        await screen.findByText("Scegli un taglio per la tua cotta"),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("link", { name: "Annulla" }));
+      expect(router.state.location.pathname).toBe("/");
+    });
+
+    it("cancels back to the cook's edit form", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook&cook=c1");
+      await userEvent.click(
+        await screen.findByRole("link", { name: "Annulla" }),
+      );
+      expect(router.state.location.pathname).toBe("/cooks/c1/edit");
+    });
+
+    it("has no banner outside pick mode", async () => {
+      stubApi();
+      renderAt("/animals/beef");
+      await screen.findByRole("heading", { name: "Manzo" });
+      expect(
+        screen.queryByText("Scegli un taglio per la tua cotta"),
+      ).toBeNull();
+    });
+
+    it("chooses a cut from an area of the chart", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook");
+      await screen.findByRole("link", { name: "Punta di petto" });
+      await userEvent.click(
+        document.querySelector<SVGElement>("[data-cut='7']")!,
+      );
+      expect(router.state.location.pathname).toBe("/cooks/new");
+      expect(router.state.location.search).toBe("?cut=beef-italian-7");
+    });
+
+    it("chooses the whole animal from the list", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook");
+      const list = await screen.findByRole("list", { name: "Tagli" });
+      await userEvent.click(
+        within(list).getByRole("link", { name: "99 · Animale intero" }),
+      );
+      expect(router.state.location.pathname).toBe("/cooks/new");
+      expect(router.state.location.search).toBe("?cut=beef-italian-99");
+    });
+
+    it("chooses a cut for an existing cook", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook&cook=c1");
+      const list = await screen.findByRole("list", { name: "Tagli" });
+      await userEvent.click(
+        within(list).getByRole("link", { name: "1 · Collo" }),
+      );
+      expect(router.state.location.pathname).toBe("/cooks/c1/edit");
+      expect(router.state.location.search).toBe("?cut=beef-italian-1");
+    });
+
+    it("keeps the pick when the style is switched", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook&cook=c1");
+      await userEvent.click(
+        await screen.findByRole("radio", { name: "Americano" }),
+      );
+      expect(await screen.findByText("1 · Chuck")).toBeInTheDocument();
+      expect(router.state.location.search).toBe("?pick=cook&cook=c1");
+      await userEvent.click(screen.getByRole("link", { name: "1 · Chuck" }));
+      expect(router.state.location.pathname).toBe("/cooks/c1/edit");
+      expect(router.state.location.search).toBe("?cut=beef-american-1");
+    });
+  });
 });

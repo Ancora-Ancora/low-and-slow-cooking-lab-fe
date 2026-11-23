@@ -16,3 +16,14 @@ export function saveStyle(style: string): void {
     // Storage blocked: the choice just does not outlive the page.
   }
 }
+
+/**
+ * The style to show: the one chosen earlier in the session, else the
+ * interface language's own (`italian` for `it*`, `american` otherwise).
+ */
+export function preferredStyle(
+  stored: string | null,
+  language: string,
+): string {
+  return stored ?? (language.startsWith("it") ? "italian" : "american");
+}

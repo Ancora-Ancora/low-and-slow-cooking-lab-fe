@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readStyle, saveStyle } from "./styleChoice";
+import { preferredStyle, readStyle, saveStyle } from "./styleChoice";
 
 describe("styleChoice", () => {
   afterEach(() => {
@@ -11,6 +11,12 @@ describe("styleChoice", () => {
     expect(readStyle()).toBeNull();
     saveStyle("american");
     expect(readStyle()).toBe("american");
+  });
+
+  it("prefers the stored style, else the language's own", () => {
+    expect(preferredStyle("american", "it")).toBe("american");
+    expect(preferredStyle(null, "it-IT")).toBe("italian");
+    expect(preferredStyle(null, "en")).toBe("american");
   });
 
   it("swallows storage errors", () => {

@@ -8,7 +8,13 @@
   "account": {
     "menu": "Account",
     "signOut": "Esci",
-    "signOutFailed": "L'uscita non è riuscita. Riprova."
+    "signOutFailed": "L'uscita non è riuscita. Riprova.",
+    "units": {
+      "label": "Unità",
+      "metric": "Metrico (°C, kg)",
+      "us": "USA (°F, lb)",
+      "saveFailed": "Unità non salvate. Riprova."
+    }
   },
   "language": {
     "label": "Lingua"
@@ -32,12 +38,11 @@
     "signIn": "Accedi / Registrati",
     "signInFailed": "L'accesso non è riuscito. Riprova."
   },
-  "home": {
-    "greeting": "Ciao, {{name}}!",
-    "empty": "Ancora nessuna cottura.",
-    "browse": "Sfoglia i tagli"
-  },
   "catalog": {
+    "pick": {
+      "banner": "Scegli un taglio per la tua cotta",
+      "cancel": "Annulla"
+    },
     "animals": {
       "title": "Animali"
     },
@@ -59,6 +64,8 @@
       "open": "Aprilo",
       "invalid": "Questo nome non è valido.",
       "error": "Qualcosa è andato storto. Riprova.",
+      "inUse_one": "Usato da {{count}} cottura",
+      "inUse_other": "Usato da {{count}} cotture",
       "addAnimal": "Aggiungi animale",
       "addCut": "Aggiungi taglio",
       "rename": "Rinomina",
@@ -79,5 +86,103 @@
     "title": "Sei offline",
     "body": "Quest'app ha bisogno di una connessione.",
     "retry": "Riprova"
+  },
+  "cooks": {
+    "cutCooks": {
+      "title": "Le tue cotture",
+      "empty": "Non hai ancora cucinato questo taglio.",
+      "new": "Nuova cottura con questo taglio"
+    },
+    "wakeLock": {
+      "label": "Tieni lo schermo acceso",
+      "unavailable": "Non disponibile su questo dispositivo"
+    },
+    "home": {
+      "order": {
+        "label": "Ordine",
+        "custom": "Personalizzato",
+        "lastCooked": "Ultima cottura",
+        "rating": "Valutazione"
+      },
+      "search": "Cerca",
+      "filter": {
+        "animal": "Animale",
+        "method": "Metodo"
+      },
+      "noMatch": "Nessuna cottura corrisponde.",
+      "browse": "Sfoglia i tagli",
+      "empty": "Ancora nessuna cottura.",
+      "newCook": "Nuova cottura",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "moveUp": "Sposta su: {{name}}",
+      "moveDown": "Sposta giù: {{name}}",
+      "drag": "Trascina: {{name}}",
+      "position": "{{name}} è in posizione {{position}} di {{count}}.",
+      "reorderError": "Ordine non salvato. Riprova.",
+      "dragging": {
+        "instructions": "Per prendere una cottura premi Spazio o Invio. Spostala con le frecce, premi di nuovo Spazio o Invio per lasciarla, o Esc per annullare.",
+        "start": "Presa {{name}}.",
+        "end": "{{name}} lasciata in posizione {{position}} di {{count}}.",
+        "cancel": "Spostamento di {{name}} annullato."
+      }
+    },
+    "page": {
+      "favorite": "Preferito",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "confirmDelete": "Eliminare questa cottura?",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "cookedAgain": "Cucinato di nuovo"
+    },
+    "again": {
+      "title": "Cucinato di nuovo",
+      "day": "Giorno",
+      "confirm": "Conferma",
+      "cancel": "Annulla"
+    },
+    "field": {
+      "cut": "Taglio",
+      "animal": "Animale",
+      "method": "Metodo",
+      "cookingTemperature": "Temperatura di cottura",
+      "coreTemperature": "Temperatura al cuore",
+      "weight": "Peso",
+      "time": "Tempo di cottura",
+      "rating": "Valutazione",
+      "lastCooked": "Ultima cottura",
+      "notes": "Note"
+    },
+    "rating": {
+      "value": "Valutazione: {{rating}} su 5"
+    },
+    "form": {
+      "titleNew": "Nuova cottura",
+      "titleEdit": "Modifica cottura",
+      "name": "Nome",
+      "withUnit": "{{label}} ({{unit}})",
+      "hours": "Ore",
+      "minutes": "Minuti",
+      "save": "Salva",
+      "changeCut": "Cambia taglio",
+      "discardForCut": "Scartare le modifiche non salvate e scegliere un altro taglio?",
+      "chooseCut": "Scegli un taglio",
+      "noCut": "Prima scegli il taglio che hai cotto.",
+      "methodRequired": "Inserisci il metodo.",
+      "range": "Inserisci un valore da {{min}} a {{max}} {{unit}}.",
+      "timeRange": "Inserisci un tempo da 1 minuto a 336 ore.",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "noRating": "Nessuna valutazione",
+      "dayInvalid": "Inserisci un giorno non successivo a oggi."
+    },
+    "methods": {
+      "starter": {
+        "sousVide": "sous-vide",
+        "smoker": "affumicatore",
+        "oven": "forno",
+        "barbecue": "barbecue",
+        "kamado": "kamado",
+        "slowCooker": "slow cooker"
+      }
+    }
   }
 }

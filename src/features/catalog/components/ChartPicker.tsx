@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Animal, CutDetail } from "../api";
 import { useAddCut } from "../hooks/useCatalogMutations";
-import { localName } from "../localName";
+import { localName } from "../../../shared/catalog/localName";
 import { failureOf, type Failure } from "./failure";
 import { FailureNotice } from "./NameForm";
 import styles from "./CatalogSearch.module.css";

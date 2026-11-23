@@ -27,6 +27,7 @@
     "pwa.config.ts",
     "pwa-assets.config.ts",
     "pwa.test.ts",
-    "claude-md.test.ts"
+    "claude-md.test.ts",
+    "source-comments.test.ts"
   ]
 }

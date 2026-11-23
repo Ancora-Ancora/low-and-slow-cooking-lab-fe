@@ -5,11 +5,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { navigateTo } from "../../../shared/navigation";
+import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
 
 vi.mock("../../../shared/navigation", () => ({ navigateTo: vi.fn() }));
 
-function stubApi(signedIn: boolean, logoutStatus = 200) {
+function stubApi(
+  signedIn: boolean,
+  logoutStatus = 200,
+  initial: ReturnType<typeof meFixture> = meFixture(),
+  patchStatus = 200,
+) {
+  let me = initial;
+  const patches: unknown[] = [];
   const fetchMock = vi.fn((request: Request) => {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/auth/logout" && logoutStatus !== 200) {
@@ -23,10 +31,29 @@ function stubApi(signedIn: boolean, logoutStatus = 200) {
     if (pathname === "/api/auth/logout") {
       return Promise.resolve(Response.json({ redirect_to: "/welcome" }));
     }
+    if (
+      pathname === "/api/me" &&
+      request.method === "PATCH" &&
+      patchStatus !== 200
+    ) {
+      return Promise.resolve(
+        Response.json(
+          { type: "about:blank", title: "Internal Server Error", status: 500 },
+          { status: patchStatus },
+        ),
+      );
+    }
+    if (pathname === "/api/me" && request.method === "PATCH") {
+      return request.json().then((body: Partial<typeof me>) => {
+        patches.push(body);
+        me = { ...me, ...body };
+        return Response.json(me);
+      });
+    }
     if (pathname === "/api/me") {
       return Promise.resolve(
         signedIn
-          ? Response.json({ display_name: "Matteo", language: "en" })
+          ? Response.json(me)
           : Response.json(
               { type: "about:blank", title: "Unauthorized", status: 401 },
               { status: 401 },
@@ -36,7 +63,7 @@ function stubApi(signedIn: boolean, logoutStatus = 200) {
     return new Promise<Response>(() => {});
   });
   vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+  return { fetchMock, patches };
 }
 
 function renderAt(path: string) {
@@ -52,9 +79,9 @@ describe("AccountMenu", () => {
   });
 
   it("test sign out from the menu", async () => {
-    const fetchMock = stubApi(true);
+    const { fetchMock } = stubApi(true);
     renderAt("/");
-    await screen.findByText("Hello, Matteo!");
+    await screen.findByRole("link", { name: "Browse cuts" });
     const button = screen.getByRole("button", { name: "Account" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).not.toHaveAttribute("aria-controls");
@@ -81,7 +108,7 @@ describe("AccountMenu", () => {
   it("test sign out failure", async () => {
     stubApi(true, 500);
     renderAt("/");
-    await screen.findByText("Hello, Matteo!");
+    await screen.findByRole("link", { name: "Browse cuts" });
     const button = screen.getByRole("button", { name: "Account" });
     await userEvent.click(button);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
@@ -90,5 +117,49 @@ describe("AccountMenu", () => {
     );
     expect(navigateTo).not.toHaveBeenCalled();
     expect(button).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("test units selector shows the choice and saves a change", async () => {
+    const { patches } = stubApi(true);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    const group = screen.getByRole("radiogroup", { name: "Units" });
+    expect(group).toBeInTheDocument();
+    const metric = screen.getByRole("radio", { name: "Metric (°C, kg)" });
+    const us = screen.getByRole("radio", { name: "US (°F, lb)" });
+    expect(metric).toBeChecked();
+    expect(us).not.toBeChecked();
+    await userEvent.click(us);
+    await waitFor(() => {
+      expect(us).toBeChecked();
+    });
+    expect(metric).not.toBeChecked();
+    expect(patches).toEqual([{ units: "us" }]);
+  });
+
+  it("test units not saved shows a message and keeps the choice", async () => {
+    stubApi(true, 200, meFixture(), 500);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByRole("radio", { name: "US (°F, lb)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Units not saved. Try again.",
+    );
+    expect(
+      screen.getByRole("radio", { name: "Metric (°C, kg)" }),
+    ).toBeChecked();
+  });
+
+  it("test units selector reads a me without units as metric", async () => {
+    const old = { display_name: "Matteo", language: "en" };
+    stubApi(true, 200, old as ReturnType<typeof meFixture>);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(
+      screen.getByRole("radio", { name: "Metric (°C, kg)" }),
+    ).toBeChecked();
   });
 });

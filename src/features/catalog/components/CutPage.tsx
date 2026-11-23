@@ -1,15 +1,20 @@
+import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import type { CutDetail } from "../api";
 import { useChart, useCut } from "../hooks/useCatalog";
 import { useDeleteCut, useRenameCut } from "../hooks/useCatalogMutations";
-import { localName } from "../localName";
+import { localName } from "../../../shared/catalog/localName";
 import { saveStyle } from "../styleChoice";
 import { ButcherChart } from "./ButcherChart";
 import { NameAction } from "./NameForm";
+import { deleteFailureText } from "./deleteFailure";
 import styles from "./CutPage.module.css";
 
-function CutView({ cut }: { cut: CutDetail }) {
+/** A block a feature adds under the cut's facts. */
+export type CutPageExtra = ComponentType<{ cutId: string }>;
+
+function CutView({ cut, Extra }: { cut: CutDetail; Extra?: CutPageExtra }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const rename = useRenameCut(cut.id);
@@ -57,7 +62,9 @@ function CutView({ cut }: { cut: CutDetail }) {
           >
             {t("catalog.edit.delete")}
           </button>
-          {remove.isError && <p role="alert">{t("catalog.edit.error")}</p>}
+          {remove.isError && (
+            <p role="alert">{deleteFailureText(remove.error, t)}</p>
+          )}
         </div>
       )}
       <dl className={styles.facts}>
@@ -76,6 +83,7 @@ function CutView({ cut }: { cut: CutDetail }) {
           </>
         )}
       </dl>
+      {Extra && <Extra cutId={cut.id} />}
       {synonyms.length > 0 && (
         <>
           <h3>{t("catalog.cut.synonyms")}</h3>
@@ -99,9 +107,9 @@ function CutView({ cut }: { cut: CutDetail }) {
 }
 
 /** `/cuts/:cutId`: the cut's facts, synonyms and its place on the chart. */
-export function CutPage() {
+export function CutPage({ extra }: { extra?: CutPageExtra }) {
   const { cutId = "" } = useParams();
   const { data: cut } = useCut(cutId);
   if (!cut) return null;
-  return <CutView key={cut.id} cut={cut} />;
+  return <CutView key={cut.id} cut={cut} Extra={extra} />;
 }

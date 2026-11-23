@@ -1,7 +1,8 @@
 import type { RouteObject } from "react-router";
 import { catalogRoutes } from "../features/catalog/routes";
+import { CutCooks } from "../features/cooks/components/CutCooks";
+import { cooksRoutes } from "../features/cooks/routes";
 import { healthRoutes } from "../features/health/routes";
-import { homeRoutes } from "../features/home/routes";
 import { welcomeRoutes } from "../features/welcome/routes";
 import { NotFound } from "./NotFound";
 import { RedirectSignedIn } from "./RedirectSignedIn";
@@ -24,7 +25,10 @@ export function appRoutes(pages: RouteObject[]): RouteObject[] {
 }
 
 export const routes = appRoutes([
-  { element: <RequireUser />, children: [...homeRoutes, ...catalogRoutes] },
+  {
+    element: <RequireUser />,
+    children: [...catalogRoutes({ cutPageExtra: CutCooks }), ...cooksRoutes],
+  },
   { element: <RedirectSignedIn />, children: welcomeRoutes },
   ...healthRoutes,
 ]);
