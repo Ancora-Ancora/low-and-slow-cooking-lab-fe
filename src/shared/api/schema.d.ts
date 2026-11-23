@@ -865,6 +865,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Used by cooks; `cooks_in_use` counts them */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Validation error */
             422: {
                 headers: {
@@ -1190,6 +1199,15 @@ export interface operations {
             };
             /** @description Not found (or another user's addition) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Used by cooks; `cooks_in_use` counts them */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
