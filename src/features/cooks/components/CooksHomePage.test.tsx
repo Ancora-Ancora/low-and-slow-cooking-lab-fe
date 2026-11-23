@@ -444,6 +444,22 @@ describe("CooksHomePage", () => {
       expect(screen.queryByText("Ancora nessuna cottura.")).toBeNull();
     });
 
+    it("keeps the floating New cook link with no cooks and with no match", async () => {
+      stubApi([]);
+      renderAt();
+      await settle(10);
+      // The empty home has its invitation link and the floating one.
+      expect(
+        screen.getAllByRole("link", { name: "Nuova cottura" }),
+      ).toHaveLength(2);
+      fireEvent.click(screen.getByRole("button", { name: "Smoker" }));
+      await settle(10);
+      expect(screen.getByText("Nessuna cottura corrisponde.")).toBeVisible();
+      expect(
+        screen.getByRole("link", { name: "Nuova cottura" }),
+      ).toHaveAttribute("href", "/animals?pick=cook");
+    });
+
     it("never sends a search text over 60 characters", async () => {
       const fetchMock = stubApi([cookFixture()]);
       renderAt();

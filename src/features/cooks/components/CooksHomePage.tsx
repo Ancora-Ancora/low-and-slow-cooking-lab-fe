@@ -130,17 +130,15 @@ export function CooksHomePage() {
       <Link to="/animals" className={styles.primary}>
         {t("cooks.home.browse")}
       </Link>
-      {cooks.data && cooks.data.length > 0 && (
-        <Link
-          to={pickCutHref()}
-          className={styles.fab}
-          aria-label={t("cooks.home.newCook")}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </Link>
-      )}
+      <Link
+        to={pickCutHref()}
+        className={styles.fab}
+        aria-label={t("cooks.home.newCook")}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </Link>
     </section>
   );
 }
