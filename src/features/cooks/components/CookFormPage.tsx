@@ -92,7 +92,10 @@ const ERROR_FIELDS: readonly string[] = [
   "last_cooked",
 ] satisfies ErrorField[];
 
-/** The inputs' starting strings; measures at storage precision (Review Focus 1). */
+/**
+ * The inputs' starting strings. Measures keep the storage precision, not the
+ * display one, so a prefilled value converts back to what is stored.
+ */
 function prefill(cook: Cook | undefined, units: Units, today: string): Values {
   const measure = (field: MeasureField) => {
     const stored = cook?.[field] ?? null;
@@ -115,7 +118,7 @@ function prefill(cook: Cook | undefined, units: Units, today: string): Values {
   };
 }
 
-/** An empty number input is `null`, never `0` or `NaN` (Review Focus 2). */
+/** An empty number input is `null` (it clears the value), never `0` or `NaN`. */
 function numberOf(input: string): number | null {
   return input.trim() === "" ? null : Number(input);
 }
@@ -174,8 +177,8 @@ function createBody(
 
 /**
  * An edit sends only what the user changed: a measure shown in lb at two
- * decimals does not round-trip to kg at three (ruling R6), so an untouched
- * input must not be sent back.
+ * decimals does not round-trip to kg at three (2.5 kg -> 5.51 lb -> 2.499 kg),
+ * so an untouched input must not be sent back.
  */
 function updateBody(
   cook: Cook,

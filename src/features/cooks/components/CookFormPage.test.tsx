@@ -388,7 +388,7 @@ describe("CookFormPage", () => {
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/cooks/c1"),
     );
-    // Nothing changed, so nothing is sent: no measure can drift (ruling R6).
+    // Nothing changed, so nothing is sent: no measure can drift through a unit round trip.
     expect(requests(fetchMock, "PATCH")).toHaveLength(0);
   });
 
@@ -406,7 +406,7 @@ describe("CookFormPage", () => {
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/cooks/c1"),
     );
-    // Nothing changed, so nothing is sent: no measure can drift (ruling R6).
+    // Nothing changed, so nothing is sent: no measure can drift through a unit round trip.
     expect(requests(fetchMock, "PATCH")).toHaveLength(0);
     expect(await screen.findByText("225 °F")).toBeInTheDocument();
   });
