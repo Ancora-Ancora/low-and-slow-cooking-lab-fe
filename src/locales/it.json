@@ -12,7 +12,8 @@
     "units": {
       "label": "Unità",
       "metric": "Metrico (°C, kg)",
-      "us": "USA (°F, lb)"
+      "us": "USA (°F, lb)",
+      "saveFailed": "Unità non salvate. Riprova."
     }
   },
   "language": {

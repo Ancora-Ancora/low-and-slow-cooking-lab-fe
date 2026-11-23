@@ -55,6 +55,9 @@ export function AccountMenu() {
               </label>
             ))}
           </div>
+          {setUnits.isError && (
+            <p role="alert">{t("account.units.saveFailed")}</p>
+          )}
           <button
             type="button"
             onClick={() => {

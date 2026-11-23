@@ -14,6 +14,7 @@ function stubApi(
   signedIn: boolean,
   logoutStatus = 200,
   initial: ReturnType<typeof meFixture> = meFixture(),
+  patchStatus = 200,
 ) {
   let me = initial;
   const patches: unknown[] = [];
@@ -29,6 +30,18 @@ function stubApi(
     }
     if (pathname === "/api/auth/logout") {
       return Promise.resolve(Response.json({ redirect_to: "/welcome" }));
+    }
+    if (
+      pathname === "/api/me" &&
+      request.method === "PATCH" &&
+      patchStatus !== 200
+    ) {
+      return Promise.resolve(
+        Response.json(
+          { type: "about:blank", title: "Internal Server Error", status: 500 },
+          { status: patchStatus },
+        ),
+      );
     }
     if (pathname === "/api/me" && request.method === "PATCH") {
       return request.json().then((body: Partial<typeof me>) => {
@@ -123,6 +136,20 @@ describe("AccountMenu", () => {
     });
     expect(metric).not.toBeChecked();
     expect(patches).toEqual([{ units: "us" }]);
+  });
+
+  it("test units not saved shows a message and keeps the choice", async () => {
+    stubApi(true, 200, meFixture(), 500);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByRole("radio", { name: "US (°F, lb)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Units not saved. Try again.",
+    );
+    expect(
+      screen.getByRole("radio", { name: "Metric (°C, kg)" }),
+    ).toBeChecked();
   });
 
   it("test units selector reads a me without units as metric", async () => {
