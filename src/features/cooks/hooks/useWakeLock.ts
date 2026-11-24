@@ -86,7 +86,11 @@ function createController(
       // Any refusal means "not held" (research note 2026-11-19 §5).
       pending = false;
       if (disposed || off) return;
-      if (silent) return;
+      if (silent) {
+        // A toggle tap absorbed by this request ends here, not in `off`.
+        if (current !== "unavailable") set("unavailable");
+        return;
+      }
       if (afterTap) {
         stopWaitingForTap();
         set("unavailable");

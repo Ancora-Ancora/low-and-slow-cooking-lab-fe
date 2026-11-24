@@ -216,11 +216,64 @@ describe("useWakeLock", () => {
     act(() => setVisibility("hidden"));
     act(() => setVisibility("visible"));
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await act(() => new Promise((r) => setTimeout(r, 20)));
     expect(result.current.state).toBe("unavailable");
     expect(states.slice(from).every((s) => s === "unavailable")).toBe(true);
+  });
+
+  it("ends unavailable when toggled off and on during a silent request that is refused", async () => {
+    const { request, outcomes, pending, result } = await reachUnavailable([
+      "refuse",
+      "refuse",
+      "refuse",
+    ]);
+    outcomes.push("pending");
+    act(() => setVisibility("visible"));
+    expect(request).toHaveBeenCalledTimes(1);
+    act(() => result.current.setOn(false));
+    expect(result.current.state).toBe("off");
+    act(() => result.current.setOn(true));
+    await act(async () => {
+      pending[0]("refuse");
+      await Promise.resolve();
+    });
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(result.current.state).toBe("unavailable");
+  });
+
+  it("ends active when toggled off and on during a silent request that is granted", async () => {
+    const { outcomes, pending, result } = await reachUnavailable([
+      "refuse",
+      "refuse",
+      "refuse",
+    ]);
+    outcomes.push("pending");
+    act(() => setVisibility("visible"));
+    act(() => result.current.setOn(false));
+    act(() => result.current.setOn(true));
+    await act(async () => {
+      pending[0]("grant");
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => expect(result.current.state).toBe("active"));
+  });
+
+  it("releases a silent grant that arrives while toggled off", async () => {
+    const { outcomes, pending, sentinels, result } = await reachUnavailable([
+      "refuse",
+      "refuse",
+      "refuse",
+    ]);
+    outcomes.push("pending");
+    act(() => setVisibility("visible"));
+    act(() => result.current.setOn(false));
+    await act(async () => {
+      pending[0]("grant");
+      await Promise.resolve();
+    });
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(result.current.state).toBe("off");
+    expect(live(sentinels)).toHaveLength(0);
   });
 
   it("becomes active when granted after coming back", async () => {
