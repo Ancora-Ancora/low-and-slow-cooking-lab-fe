@@ -14,7 +14,7 @@ function renderAt(path: string, tree = routes) {
   return router;
 }
 
-function stubApi(meStatus: 200 | 401 | 500) {
+function stubApi(meStatus: 200 | 401 | 500 | 503) {
   vi.stubGlobal(
     "fetch",
     vi.fn((request: Request) => {
@@ -22,24 +22,26 @@ function stubApi(meStatus: 200 | 401 | 500) {
         return Promise.resolve(
           meStatus === 200
             ? Response.json({ display_name: "Matteo", language: "en" })
-            : meStatus === 500
-              ? Response.json(
-                  {
-                    type: "about:blank",
-                    title: "Internal Server Error",
-                    status: 500,
-                  },
-                  { status: 500 },
-                )
-              : Response.json(
-                  {
-                    type: "about:blank",
-                    title: "Unauthorized",
-                    status: 401,
-                    detail: "Sign-in required",
-                  },
-                  { status: 401 },
-                ),
+            : meStatus === 503
+              ? new Response(null, { status: 503 })
+              : meStatus === 500
+                ? Response.json(
+                    {
+                      type: "about:blank",
+                      title: "Internal Server Error",
+                      status: 500,
+                    },
+                    { status: 500 },
+                  )
+                : Response.json(
+                    {
+                      type: "about:blank",
+                      title: "Unauthorized",
+                      status: 401,
+                      detail: "Sign-in required",
+                    },
+                    { status: 401 },
+                  ),
         );
       }
       return new Promise<Response>(() => {});
@@ -119,6 +121,13 @@ describe("router", () => {
     renderAt("/");
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
     expect(screen.getByText("500 Internal Server Error")).toBeInTheDocument();
+  });
+
+  it("503 of /api/me shows the unreachable page, not the error page", async () => {
+    stubApi(503);
+    renderAt("/");
+    expect(await screen.findByText("Service unreachable")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong")).toBeNull();
   });
 
   it("keeps the home when a refetch of /api/me fails", async () => {

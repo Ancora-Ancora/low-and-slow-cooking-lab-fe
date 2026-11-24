@@ -2,6 +2,7 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { stubFetch } from "../test/fetch";
+import { meFixture } from "../test/me";
 import { renderWithProviders } from "../test/render";
 import { OfflineGate } from "./OfflineGate";
 
@@ -64,7 +65,7 @@ describe("OfflineGate", () => {
     expect(await screen.findByText("content")).toBeInTheDocument();
   });
 
-  test("a network failure of useMe shows the offline page", async () => {
+  test("a network failure of useMe shows the unreachable page", async () => {
     setOnline(true);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fail")));
     renderWithProviders(
@@ -72,6 +73,55 @@ describe("OfflineGate", () => {
         <p>content</p>
       </OfflineGate>,
     );
-    expect(await screen.findByText("You're offline")).toBeInTheDocument();
+    expect(await screen.findByText("Service unreachable")).toBeInTheDocument();
+  });
+
+  test("a 502 of /api/me while online shows the unreachable page", async () => {
+    setOnline(true);
+    stubFetch(new Response(null, { status: 502 }));
+    renderWithProviders(
+      <OfflineGate>
+        <p>content</p>
+      </OfflineGate>,
+    );
+    expect(await screen.findByText("Service unreachable")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByText("content")).toBeNull();
+    expect(screen.queryByText("You're offline")).toBeNull();
+  });
+
+  test("retry after a 502 shows the page once the backend answers", async () => {
+    setOnline(true);
+    let up = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          up ? Response.json(meFixture()) : new Response(null, { status: 502 }),
+        ),
+      ),
+    );
+    renderWithProviders(
+      <OfflineGate>
+        <p>content</p>
+      </OfflineGate>,
+    );
+    await screen.findByText("Service unreachable");
+    up = true;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("content")).toBeInTheDocument();
+    expect(screen.queryByText("Service unreachable")).toBeNull();
+  });
+
+  test("a 502 while the device is offline keeps the offline text", () => {
+    setOnline(false);
+    stubFetch(new Response(null, { status: 502 }));
+    renderWithProviders(
+      <OfflineGate>
+        <p>content</p>
+      </OfflineGate>,
+    );
+    expect(screen.getByText("You're offline")).toBeInTheDocument();
+    expect(screen.queryByText("Service unreachable")).toBeNull();
   });
 });

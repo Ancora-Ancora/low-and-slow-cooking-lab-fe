@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ME_QUERY_KEY, useMe } from "../features/account/hooks/useMe";
-import { ApiError } from "../shared/api/errors";
+import { isUnreachable } from "../shared/api/errors";
 
 function subscribe(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -15,7 +15,10 @@ function subscribe(onChange: () => void) {
 
 const isOnline = () => navigator.onLine;
 
-/** The app's own offline page, shown instead of its content without a network. */
+/**
+ * The app's own retry page, shown instead of its content when the device is
+ * offline or the backend cannot be reached.
+ */
 export function OfflineGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -23,20 +26,21 @@ export function OfflineGate({ children }: { children: ReactNode }) {
   const { data, error } = useMe();
   // Retry re-reads navigator.onLine, which no event announced.
   const [, setRetries] = useState(0);
-  const networkFailure =
-    !data && error !== null && !(error instanceof ApiError);
+  const unreachable = !data && isUnreachable(error);
 
-  if (online && !networkFailure) return children;
+  if (online && !unreachable) return children;
 
   function retry() {
     setRetries((n) => n + 1);
     void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
   }
 
+  const prefix = online ? "offline.unreachable" : "offline";
+
   return (
     <section>
-      <h2>{t("offline.title")}</h2>
-      <p>{t("offline.body")}</p>
+      <h2>{t(`${prefix}.title`)}</h2>
+      <p>{t(`${prefix}.body`)}</p>
       <button type="button" onClick={retry}>
         {t("offline.retry")}
       </button>

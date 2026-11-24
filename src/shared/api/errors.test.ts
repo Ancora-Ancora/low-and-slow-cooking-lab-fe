@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { api } from "./client";
-import { ApiError, toApiError, unwrap } from "./errors";
+import { ApiError, isUnreachable, toApiError, unwrap } from "./errors";
 
 describe("toApiError", () => {
   it("fills the Problem Details fields from a Problem Details body", () => {
@@ -106,5 +106,24 @@ describe("unwrap", () => {
 
     await expect(promise).rejects.toBe(failure);
     await expect(promise).rejects.not.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("isUnreachable", () => {
+  it("is true for a network failure", () => {
+    expect(isUnreachable(new TypeError("Failed to fetch"))).toBe(true);
+  });
+
+  it.each([502, 503, 504])("is true for an ApiError %i", (status) => {
+    expect(isUnreachable(new ApiError(status))).toBe(true);
+  });
+
+  it.each([500, 404, 401])("is false for an ApiError %i", (status) => {
+    expect(isUnreachable(new ApiError(status))).toBe(false);
+  });
+
+  it("is false for null and undefined", () => {
+    expect(isUnreachable(null)).toBe(false);
+    expect(isUnreachable(undefined)).toBe(false);
   });
 });

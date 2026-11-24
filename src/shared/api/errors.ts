@@ -65,3 +65,13 @@ export function unwrap<T>(result: {
   }
   throw toApiError(result.response, result.error);
 }
+
+/**
+ * Whether a failure means the backend cannot be reached: a network failure, or
+ * a 502, 503 or 504 (the be itself never emits them; the proxy or a gateway does).
+ */
+export function isUnreachable(error: unknown): boolean {
+  if (error === null || error === undefined) return false;
+  if (!(error instanceof ApiError)) return true;
+  return error.status === 502 || error.status === 503 || error.status === 504;
+}

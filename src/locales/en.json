@@ -85,7 +85,11 @@
   "offline": {
     "title": "You're offline",
     "body": "This app needs a connection.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "unreachable": {
+      "title": "Service unreachable",
+      "body": "The server isn't answering right now. Try again in a moment."
+    }
   },
   "cooks": {
     "cutCooks": {
