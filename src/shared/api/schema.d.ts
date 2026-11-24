@@ -428,7 +428,7 @@ export interface components {
         };
         /**
          * CookedAgain
-         * @description Log another cooking day; `rating` and `notes` change only if sent.
+         * @description Log another cooking day; `rating` and `notes` sent as null are cleared, absent ones are kept.
          */
         CookedAgain: {
             /**
@@ -436,9 +436,15 @@ export interface components {
              * Format: date
              */
             day: string;
-            /** Notes */
+            /**
+             * Notes
+             * @description Sent as null, the notes are cleared; absent, they are kept.
+             */
             notes?: string | null;
-            /** Rating */
+            /**
+             * Rating
+             * @description Sent as null, the rating is cleared; absent, it is kept.
+             */
             rating?: number | null;
         };
         /** Cut */
@@ -519,10 +525,16 @@ export interface components {
         };
         /** MeUpdate */
         MeUpdate: {
-            /** Language */
-            language?: ("it" | "en") | null;
-            /** Units */
-            units?: ("metric" | "us") | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language?: "it" | "en";
+            /**
+             * Units
+             * @enum {string}
+             */
+            units?: "metric" | "us";
         };
         /** NameIn */
         NameIn: {
