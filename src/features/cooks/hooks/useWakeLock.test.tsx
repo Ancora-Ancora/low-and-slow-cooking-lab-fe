@@ -182,43 +182,59 @@ describe("useWakeLock", () => {
     await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
   });
 
-  it("requests again on visible from unavailable and waits for a tap if refused", async () => {
-    const { request, outcomes } = installWakeLock([
+  async function reachUnavailable(outcomes: Outcome[]) {
+    const wake = installWakeLock(outcomes);
+    const states: string[] = [];
+    const hook = renderHook(
+      () => {
+        const value = useWakeLock();
+        states.push(value.state);
+        return value;
+      },
+      { wrapper: StrictMode },
+    );
+    await vi.waitFor(() =>
+      expect(hook.result.current.state).toBe("waiting-for-tap"),
+    );
+    act(() => {
+      document.dispatchEvent(pointer("pointerdown", "mouse"));
+    });
+    await vi.waitFor(() =>
+      expect(hook.result.current.state).toBe("unavailable"),
+    );
+    wake.request.mockClear();
+    return { ...wake, ...hook, states, from: states.length };
+  }
+
+  it("stays unavailable when refused again after coming back", async () => {
+    const { request, outcomes, result, states, from } = await reachUnavailable([
       "refuse",
       "refuse",
       "refuse",
     ]);
-    const { result } = mount();
-    await vi.waitFor(() =>
-      expect(result.current.state).toBe("waiting-for-tap"),
-    );
-    act(() => {
-      document.dispatchEvent(pointer("pointerdown", "mouse"));
-    });
-    await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
-    request.mockClear();
     outcomes.push("refuse");
+    act(() => setVisibility("hidden"));
     act(() => setVisibility("visible"));
-    expect(request).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() =>
-      expect(result.current.state).toBe("waiting-for-tap"),
-    );
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.state).toBe("unavailable");
+    expect(states.slice(from).every((s) => s === "unavailable")).toBe(true);
   });
 
-  it("becomes active when the visible request from unavailable resolves", async () => {
-    const { request } = installWakeLock(["refuse", "refuse", "refuse"]);
-    const { result } = mount();
-    await vi.waitFor(() =>
-      expect(result.current.state).toBe("waiting-for-tap"),
-    );
-    act(() => {
-      document.dispatchEvent(pointer("pointerdown", "mouse"));
-    });
-    await vi.waitFor(() => expect(result.current.state).toBe("unavailable"));
-    request.mockClear();
+  it("becomes active when granted after coming back", async () => {
+    const { request, result, states, from } = await reachUnavailable([
+      "refuse",
+      "refuse",
+      "refuse",
+    ]);
     act(() => setVisibility("visible"));
     expect(request).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(result.current.state).toBe("active"));
+    const after = new Set(states.slice(from));
+    expect(after.has("requesting")).toBe(false);
+    expect(after.has("waiting-for-tap")).toBe(false);
   });
 
   it("accepts a touch pointerup alone as the tap", async () => {
