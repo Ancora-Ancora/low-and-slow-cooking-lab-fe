@@ -121,8 +121,9 @@ async function run() {
     if ((await flames.count()) !== 0) throw new Error("flames after reload");
   });
 
-  await check("edit keeps the notes through Change cut", async () => {
+  await check("edit keeps the typed method through Change cut", async () => {
     await page.getByRole("link", { name: "Edit" }).click();
+    await page.getByLabel("Method").fill("Kettle grill");
     await page.getByLabel("Notes").fill("kept");
     await page.getByRole("link", { name: "Change cut" }).click();
     await page.waitForURL(/\/animals/);
@@ -134,12 +135,17 @@ async function run() {
     await cuts.nth(1).click();
     await page.waitForURL(/\/cooks\/[^/]+\/edit/);
     await page.getByText(otherCutName, { exact: true }).first().waitFor();
+    const method = await page.getByLabel("Method").inputValue();
+    if (method !== "Kettle grill") {
+      throw new Error(`method was not kept: "${method}"`);
+    }
     if ((await page.getByLabel("Notes").inputValue()) !== "kept") {
       throw new Error("notes were not kept");
     }
     await page.getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/\/cooks\/[^/]+$/);
     await page.getByRole("link", { name: otherCutName, exact: true }).waitFor();
+    await page.getByText("Kettle grill", { exact: true }).first().waitFor();
     await page.getByText("kept", { exact: true }).waitFor();
   });
 
