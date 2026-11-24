@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
@@ -39,7 +39,18 @@ export function CooksHomePage() {
   const searchId = useId();
   // The search and chips live in the URL, so they survive opening a cook and a reload.
   const [searchParams, setSearchParams] = useSearchParams();
-  const text = searchParams.get("q") ?? "";
+  const urlText = searchParams.get("q") ?? "";
+  // The input keeps its own text: the router applies a search change later,
+  // so an input bound to the URL would get the old text back after each key
+  // (the caret jumps, an IME composition breaks).
+  const [text, setText] = useState(urlText);
+  const typed = useDebounced(text, SEARCH_DEBOUNCE_MS);
+  const [seenUrlText, setSeenUrlText] = useState(urlText);
+  if (urlText !== seenUrlText) {
+    setSeenUrlText(urlText);
+    // Not the debounced write landing: back, forward or a link changed `q`.
+    if (urlText !== typed) setText(urlText);
+  }
   const chosenAnimal = searchParams.get("animal") || undefined;
   const method = clean(searchParams.get("method") ?? "", METHOD_MAX);
   function writeParams(next: Record<string, string | undefined>) {
@@ -55,7 +66,13 @@ export function CooksHomePage() {
       { replace: true },
     );
   }
-  const q = clean(useDebounced(text, SEARCH_DEBOUNCE_MS), SEARCH_MAX);
+  useEffect(() => {
+    // Only the debounced text reaches the URL: one write, one list request.
+    if (typed !== urlText) writeParams({ q: typed });
+    // Only a new debounced text writes; the URL's own changes re-sync `text`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
+  const q = clean(urlText, SEARCH_MAX);
   const facets = useCookFacets();
   // An animal the facets no longer list has no name to show: drop it.
   const animal = facets.data?.animals.some((a) => a.id === chosenAnimal)
@@ -108,7 +125,7 @@ export function CooksHomePage() {
           value={text}
           onChange={(e) => {
             setCookOrder.reset();
-            writeParams({ q: e.target.value });
+            setText(e.target.value);
           }}
         />
       </div>

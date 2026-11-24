@@ -354,6 +354,40 @@ describe("CooksHomePage", () => {
     });
   });
 
+  describe("typing in the search", () => {
+    // Real timers: user-event waits on a real setTimeout between keys.
+    it("keeps the caret when editing the search mid-text", async () => {
+      stubApi([cookFixture()]);
+      const router = renderAt("/?q=brisket");
+      const box = await screen.findByRole("searchbox", { name: "Cerca" });
+      await screen.findByRole("link", { name: /Punta di petto/ });
+      await userEvent.type(box, "XY", {
+        initialSelectionStart: 3,
+        initialSelectionEnd: 3,
+      });
+      expect(box).toHaveValue("briXYsket");
+      await waitFor(() =>
+        expect(router.state.location.search).toBe("?q=briXYsket"),
+      );
+      expect(box).toHaveValue("briXYsket");
+    });
+
+    it("sends one list request for a typed word, after the debounce", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      const router = renderAt();
+      const box = await screen.findByRole("searchbox", { name: "Cerca" });
+      await screen.findByRole("link", { name: /Punta di petto/ });
+      await userEvent.type(box, "rib");
+      expect(router.state.location.search).toBe("");
+      await waitFor(() => expect(router.state.location.search).toBe("?q=rib"));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const searched = listUrls(fetchMock).filter((u) =>
+        u.searchParams.has("q"),
+      );
+      expect(searched.map((u) => u.searchParams.get("q"))).toEqual(["rib"]);
+    });
+  });
+
   describe("search and filters", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
@@ -525,6 +559,23 @@ describe("CooksHomePage", () => {
       await settle(400);
       await act(() => router.navigate(-1));
       expect(router.state.location.pathname).toBe("/cooks/x");
+    });
+
+    it("follows the URL's search when it changes from outside", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      const router = createMemoryRouter(routes, {
+        initialEntries: ["/?q=ribs", "/?q=brisket"],
+        initialIndex: 1,
+      });
+      renderWithProviders(<RouterProvider router={router} />);
+      await settle(400);
+      await act(() => router.navigate(-1));
+      await settle(400);
+      expect(screen.getByRole("searchbox", { name: "Cerca" })).toHaveValue(
+        "ribs",
+      );
+      expect(lastList(fetchMock).get("q")).toBe("ribs");
+      expect(router.state.location.search).toBe("?q=ribs");
     });
 
     it("sanitizes the filters read from the URL", async () => {
