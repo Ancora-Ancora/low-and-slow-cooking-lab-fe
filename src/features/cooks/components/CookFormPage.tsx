@@ -29,6 +29,14 @@ import {
   useCutForCook,
   useUpdateCook,
 } from "../hooks/useCooks";
+import {
+  draftKey,
+  dropDraft,
+  readDraft,
+  saveDraft,
+  type FormDraft,
+  type Values,
+} from "../formDraft";
 import { localToday } from "../localDay";
 import { methodSuggestions } from "../methods";
 import { RatingInput } from "./RatingInput";
@@ -52,19 +60,6 @@ const STARTER = [
 ] as const;
 
 const MAX_TIME_MIN = 20160;
-
-/** The form's inputs, as the strings they hold. */
-type Values = {
-  name: string;
-  method: string;
-  cooking_temperature_c: string;
-  core_temperature_c: string;
-  weight_kg: string;
-  hours: string;
-  minutes: string;
-  notes: string;
-  last_cooked: string;
-};
 
 /** The fields a message can be shown under (the be's `loc` names). */
 type ErrorField =
@@ -253,9 +248,17 @@ function Field({ inputId, errorId, message, label, children }: FieldProps) {
 interface CookFormProps {
   cook?: Cook;
   cut: CutDetail;
+  /** What the user typed before "Change cut", in the user's current units. */
+  draft: FormDraft | null;
 }
 
-function CookForm({ cook, cut }: CookFormProps) {
+/** The draft kept for this form, unless it is in other units than today's. */
+function useDraft(cookId: string | undefined, units: Units): FormDraft | null {
+  const [draft] = useState(() => readDraft(draftKey(cookId)));
+  return draft?.units === units ? draft : null;
+}
+
+function CookForm({ cook, cut, draft }: CookFormProps) {
   const { t, i18n } = useTranslation();
   const me = useOutletContext<Me>();
   const navigate = useNavigate();
@@ -267,15 +270,12 @@ function CookForm({ cook, cut }: CookFormProps) {
   const units = unitsOf(me);
   const [today] = useState(localToday);
   const [initial] = useState(() => prefill(cook, units, today));
-  const [values, setValues] = useState(initial);
-  const [rating, setRating] = useState(cook?.rating ?? null);
+  const [values, setValues] = useState(draft?.values ?? initial);
+  const [rating, setRating] = useState(
+    draft ? draft.rating : (cook?.rating ?? null),
+  );
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState(false);
-  const dirty =
-    rating !== (cook?.rating ?? null) ||
-    (Object.keys(initial) as (keyof Values)[]).some(
-      (key) => values[key] !== initial[key],
-    );
   const pending = create.isPending || update.isPending;
 
   const suggestions = methodSuggestions(
@@ -336,6 +336,7 @@ function CookForm({ cook, cut }: CookFormProps) {
           saved = await update.mutateAsync(body);
         }
       }
+      dropDraft(draftKey(cook?.id));
       void navigate(`/cooks/${saved!.id}`, { replace: true });
     } catch (error) {
       const fromServer = serverErrors(error);
@@ -371,11 +372,14 @@ function CookForm({ cook, cut }: CookFormProps) {
             <Link
               className={styles.link}
               to={pickCutHref(cook?.id)}
-              onClick={(event) => {
-                if (dirty && !window.confirm(t("cooks.form.discardForCut"))) {
-                  event.preventDefault();
-                }
-              }}
+              onClick={() =>
+                saveDraft(draftKey(cook?.id), {
+                  values,
+                  rating,
+                  cutId: cut.id,
+                  units,
+                })
+              }
             >
               {t("cooks.form.changeCut")}
             </Link>
@@ -515,14 +519,19 @@ function NewCook() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const units = unitsOf(useOutletContext<Me>());
-  const cutId = params.get("cut");
+  const draft = useDraft(undefined, units);
+  const cutId = params.get("cut") ?? draft?.cutId ?? null;
   const { data: cut } = useCutForCook(cutId);
   if (cutId === null) {
     return (
       <section>
         <h2>{t("cooks.form.titleNew")}</h2>
         <p>{t("cooks.form.noCut")}</p>
-        <Link className={styles.link} to={pickCutHref()}>
+        <Link
+          className={styles.link}
+          to={pickCutHref()}
+          onClick={() => dropDraft(draftKey())}
+        >
           {t("cooks.form.chooseCut")}
         </Link>
       </section>
@@ -530,15 +539,16 @@ function NewCook() {
   }
   if (!cut) return null;
   // The inputs hold values in the user's units: a units switch starts over.
-  return <CookForm key={units} cut={cut} />;
+  return <CookForm key={units} cut={cut} draft={draft} />;
 }
 
 /** `/cooks/:cookId/edit[?cut=<id>]`: `?cut=` replaces the cook's cut. */
 function EditCook({ cookId }: { cookId: string }) {
   const [params] = useSearchParams();
-  const cutId = params.get("cut");
   const { data: cook } = useCook(cookId);
   const units = unitsOf(useOutletContext<Me>());
+  const draft = useDraft(cookId, units);
+  const cutId = params.get("cut") ?? draft?.cutId ?? null;
   const { data: picked } = useCutForCook(cutId);
   if (!cook || (cutId !== null && !picked)) return null;
   // The inputs hold values in the user's units: a units switch starts over.
@@ -547,6 +557,7 @@ function EditCook({ cookId }: { cookId: string }) {
       key={`${cook.id}-${units}`}
       cook={cook}
       cut={picked ?? cook.cut}
+      draft={draft}
     />
   );
 }

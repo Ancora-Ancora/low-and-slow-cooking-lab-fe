@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
 import type { CookListOrder } from "../api";
+import { draftKey, dropDraft } from "../formDraft";
 import { ApiError } from "../../../shared/api/errors";
 import { useDebounced } from "../../../shared/hooks/useDebounced";
 import { hasFilter } from "../hasFilter";
@@ -107,7 +108,11 @@ export function CooksHomePage() {
           ) : (
             <>
               <p>{t("cooks.home.empty")}</p>
-              <Link to={pickCutHref()} className={styles.primary}>
+              <Link
+                to={pickCutHref()}
+                className={styles.primary}
+                onClick={() => dropDraft(draftKey())}
+              >
                 {t("cooks.home.newCook")}
               </Link>
             </>
@@ -133,6 +138,7 @@ export function CooksHomePage() {
       <Link
         to={pickCutHref()}
         className={styles.fab}
+        onClick={() => dropDraft(draftKey())}
         aria-label={t("cooks.home.newCook")}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">

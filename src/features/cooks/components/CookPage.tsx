@@ -10,6 +10,7 @@ import {
   type MeasureField,
 } from "../../../shared/units/units";
 import type { Cook } from "../api";
+import { draftKey, dropDraft } from "../formDraft";
 import { cookName } from "../cookName";
 import { useCook, useDeleteCook, useUpdateCook } from "../hooks/useCooks";
 import { CookedAgainDialog } from "./CookedAgainDialog";
@@ -61,7 +62,11 @@ function CookView({ cook }: { cook: Cook }) {
         >
           {t("cooks.page.cookedAgain")}
         </button>
-        <Link className={styles.action} to={`/cooks/${cook.id}/edit`}>
+        <Link
+          className={styles.action}
+          to={`/cooks/${cook.id}/edit`}
+          onClick={() => dropDraft(draftKey(cook.id))}
+        >
           {t("cooks.page.edit")}
         </Link>
         <button
