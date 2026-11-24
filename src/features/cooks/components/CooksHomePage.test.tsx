@@ -472,5 +472,58 @@ describe("CooksHomePage", () => {
       expect(sent.every((q) => q === null || q.length <= 60)).toBe(true);
       expect(lastList(fetchMock).get("q")).toBe("x".repeat(60));
     });
+
+    it("keeps the search and chip after going back from a cook", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      const router = renderAt();
+      await settle(10);
+      fireEvent.change(screen.getByRole("searchbox", { name: "Cerca" }), {
+        target: { value: "brisket" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Manzo" }));
+      await settle(400);
+      fireEvent.click(screen.getByRole("link", { name: /Punta di petto/ }));
+      await settle(10);
+      expect(router.state.location.pathname).toBe("/cooks/c1");
+      await act(() => router.navigate(-1));
+      await settle(400);
+      expect(screen.getByRole("searchbox", { name: "Cerca" })).toHaveValue(
+        "brisket",
+      );
+      expect(screen.getByRole("button", { name: "Manzo" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      const last = listUrls(fetchMock).at(-1)!.searchParams;
+      expect(last.get("q")).toBe("brisket");
+      expect(last.get("animal")).toBe("beef");
+    });
+
+    it("reads the search from the URL on load", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt("/?q=brisket");
+      await settle(400);
+      expect(screen.getByRole("searchbox", { name: "Cerca" })).toHaveValue(
+        "brisket",
+      );
+      expect(lastList(fetchMock).get("q")).toBe("brisket");
+    });
+
+    it("typing does not add history entries", async () => {
+      stubApi([cookFixture()]);
+      const router = createMemoryRouter(routes, {
+        initialEntries: ["/cooks/x", "/"],
+        initialIndex: 1,
+      });
+      renderWithProviders(<RouterProvider router={router} />);
+      await settle(10);
+      const box = screen.getByRole("searchbox", { name: "Cerca" });
+      for (const value of ["b", "br", "bri", "brisket"]) {
+        fireEvent.change(box, { target: { value } });
+      }
+      await settle(400);
+      await act(() => router.navigate(-1));
+      expect(router.state.location.pathname).toBe("/cooks/x");
+    });
   });
 });

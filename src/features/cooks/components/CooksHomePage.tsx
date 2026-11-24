@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
 import type { CookListOrder } from "../api";
 import { draftKey, dropDraft } from "../formDraft";
@@ -27,9 +27,24 @@ export function CooksHomePage() {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState(readOrder);
   const searchId = useId();
-  const [text, setText] = useState("");
-  const [chosenAnimal, setAnimal] = useState<string>();
-  const [method, setMethod] = useState<string>();
+  // The search and chips live in the URL, so they survive opening a cook and a reload.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const text = searchParams.get("q") ?? "";
+  const chosenAnimal = searchParams.get("animal") || undefined;
+  const method = searchParams.get("method") || undefined;
+  function writeParams(next: Record<string, string | undefined>) {
+    setSearchParams(
+      (prev) => {
+        const merged = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(next)) {
+          if (value) merged.set(key, value);
+          else merged.delete(key);
+        }
+        return merged;
+      },
+      { replace: true },
+    );
+  }
   const q =
     useDebounced(text, SEARCH_DEBOUNCE_MS).trim().slice(0, SEARCH_MAX).trim() ||
     undefined;
@@ -85,7 +100,7 @@ export function CooksHomePage() {
           value={text}
           onChange={(e) => {
             setCookOrder.reset();
-            setText(e.target.value);
+            writeParams({ q: e.target.value });
           }}
         />
       </div>
@@ -95,8 +110,7 @@ export function CooksHomePage() {
         method={method}
         onChange={(next) => {
           setCookOrder.reset();
-          setAnimal(next.animal);
-          setMethod(next.method);
+          writeParams({ animal: next.animal, method: next.method });
         }}
       />
       {cooks.isError && <p role="alert">{t("cooks.home.error")}</p>}
