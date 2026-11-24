@@ -301,6 +301,52 @@ describe("CookFormPage", () => {
     );
   });
 
+  it("starts another cook's edit form from that cook", async () => {
+    const c1 = cookFixture({ id: "c1", method: "Smoked" });
+    const c2 = cookFixture({ id: "c2", method: "Oven", notes: "Second" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: Request) => {
+        const { pathname } = new URL(request.url);
+        if (pathname === "/api/me") {
+          return Promise.resolve(Response.json(meFixture()));
+        }
+        if (pathname === "/api/cooks/facets") {
+          return Promise.resolve(Response.json({ animals: [], methods: [] }));
+        }
+        if (pathname === `/api/catalog/cuts/${CUT.id}`) {
+          return Promise.resolve(Response.json(CUT));
+        }
+        if (pathname === "/api/cooks/c1") {
+          return Promise.resolve(Response.json(c1));
+        }
+        if (pathname === "/api/cooks/c2") {
+          return Promise.resolve(Response.json(c2));
+        }
+        return new Promise<Response>(() => {});
+      }),
+    );
+    saveDraft(draftKey("c1"), {
+      values: { ...EMPTY, method: "Grill", notes: "Draft of c1" },
+      rating: null,
+      cutId: CUT.id,
+      units: "metric",
+    });
+    const router = renderAt("/cooks/c1/edit");
+    expect(await screen.findByRole("combobox", { name: "Method" })).toHaveValue(
+      "Grill",
+    );
+    await act(() => router.navigate("/cooks/c2/edit"));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
+        "Second",
+      ),
+    );
+    expect(screen.getByRole("combobox", { name: "Method" })).toHaveValue(
+      "Oven",
+    );
+  });
+
   it("test starter list with no cooks", async () => {
     stubApi();
     renderAt(`/cooks/new?cut=${CUT.id}`);

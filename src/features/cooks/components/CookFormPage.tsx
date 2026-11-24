@@ -565,5 +565,6 @@ function EditCook({ cookId }: { cookId: string }) {
 /** The cook form, for a new cook or an existing one. */
 export function CookFormPage() {
   const { cookId } = useParams();
-  return cookId ? <EditCook cookId={cookId} /> : <NewCook />;
+  // Keyed by the cook: another cook's edit form starts from its own draft.
+  return cookId ? <EditCook key={cookId} cookId={cookId} /> : <NewCook />;
 }
