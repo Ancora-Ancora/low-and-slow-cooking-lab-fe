@@ -23,16 +23,22 @@ export function OfflineGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const online = useSyncExternalStore(subscribe, isOnline);
-  const { data, error } = useMe();
+  const { data, error, isFetching } = useMe();
   // Retry re-reads navigator.onLine, which no event announced.
   const [, setRetries] = useState(0);
-  const unreachable = !data && isUnreachable(error);
+  // A refetch of a query that never had data drops its error, so the page
+  // stays up through Retry's own request instead of blinking out.
+  const [retrying, setRetrying] = useState(false);
+  const unreachable = !data && (retrying || isUnreachable(error));
 
   if (online && !unreachable) return children;
 
   function retry() {
     setRetries((n) => n + 1);
-    void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    setRetrying(true);
+    void queryClient
+      .invalidateQueries({ queryKey: ME_QUERY_KEY })
+      .finally(() => setRetrying(false));
   }
 
   const prefix = online ? "offline.unreachable" : "offline";
@@ -41,7 +47,7 @@ export function OfflineGate({ children }: { children: ReactNode }) {
     <section>
       <h2>{t(`${prefix}.title`)}</h2>
       <p>{t(`${prefix}.body`)}</p>
-      <button type="button" onClick={retry}>
+      <button type="button" onClick={retry} disabled={retrying || isFetching}>
         {t("offline.retry")}
       </button>
     </section>

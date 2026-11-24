@@ -113,6 +113,34 @@ describe("OfflineGate", () => {
     expect(screen.queryByText("Service unreachable")).toBeNull();
   });
 
+  test("Retry is disabled while /api/me is asked again", async () => {
+    setOnline(true);
+    let hang = false;
+    const answers: ((response: Response) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        hang
+          ? new Promise<Response>((resolve) => answers.push(resolve))
+          : Promise.resolve(new Response(null, { status: 502 })),
+      ),
+    );
+    renderWithProviders(
+      <OfflineGate>
+        <p>content</p>
+      </OfflineGate>,
+    );
+    await screen.findByText("Service unreachable");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+    hang = true;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDisabled();
+    expect(screen.getByText("Service unreachable")).toBeInTheDocument();
+    await vi.waitFor(() => expect(answers.length).toBeGreaterThan(0));
+    for (const answer of answers) answer(Response.json(meFixture()));
+    expect(await screen.findByText("content")).toBeInTheDocument();
+  });
+
   test("a 502 while the device is offline keeps the offline text", () => {
     setOnline(false);
     stubFetch(new Response(null, { status: 502 }));

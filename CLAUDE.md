@@ -54,7 +54,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 
 ## PWA
 
-The app is installable: `vite-plugin-pwa` (`generateSW`, options in `pwa.config.ts`, manifest included) precaches the app shell only. There is no `runtimeCaching` and `/api/` is in `navigateFallbackDenylist`, so no `/api` response is ever kept for offline use. `app/OfflineGate` (wraps the `<main>` of `RootLayout`) shows the app's own retry page, with "Retry": the offline text when `navigator.onLine` is false, else "Service unreachable" when `useMe` failed with `isUnreachable` (a network failure or a `502`/`503`/`504`; `RequireUser` leaves those to the gate instead of throwing them). Only `/api/me` is covered: a `502` on another query still reaches the route's error page. `pwa.test.ts` runs a real `vite build` into a temp dir (60 s budget).
+The app is installable: `vite-plugin-pwa` (`generateSW`, options in `pwa.config.ts`, manifest included) precaches the app shell only. There is no `runtimeCaching` and `/api/` is in `navigateFallbackDenylist`, so no `/api` response is ever kept for offline use. `app/OfflineGate` (wraps the `<main>` of `RootLayout`) shows the app's own retry page, with "Retry" (disabled, and the page kept up, while its `/api/me` request runs): the offline text when `navigator.onLine` is false, else "Service unreachable" when `useMe` failed with `isUnreachable` (a network failure or a `502`/`503`/`504`; `RequireUser` leaves those to the gate instead of throwing them). Only `/api/me` is covered: a `502` on another query still reaches the route's error page. `pwa.test.ts` runs a real `vite build` into a temp dir (60 s budget).
 
 ## Conventions
 
