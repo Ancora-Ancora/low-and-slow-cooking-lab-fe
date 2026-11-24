@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   screen,
   waitFor,
@@ -524,6 +525,23 @@ describe("CooksHomePage", () => {
       await settle(400);
       await act(() => router.navigate(-1));
       expect(router.state.location.pathname).toBe("/cooks/x");
+    });
+
+    it("sanitizes the filters read from the URL", async () => {
+      const fetchMock = stubApi([cookFixture()]);
+      renderAt(`/?q=%00brisket&method=${"m".repeat(50)}`);
+      await settle(400);
+      let last = lastList(fetchMock);
+      expect(last.get("q")).toBe("brisket");
+      expect(last.get("method")).toBe("m".repeat(40));
+      cleanup();
+      renderAt(`/?q=${"x".repeat(70)}`);
+      await settle(400);
+      last = lastList(fetchMock);
+      expect(last.get("q")).toBe("x".repeat(60));
+      for (const u of listUrls(fetchMock)) {
+        expect(u.search).not.toMatch(/%[01][0-9A-F]|%7F/i);
+      }
     });
   });
 });

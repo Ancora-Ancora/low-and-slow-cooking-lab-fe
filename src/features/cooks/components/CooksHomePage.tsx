@@ -22,6 +22,16 @@ const ORDERS = [
 
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_MAX = 60;
+const METHOD_MAX = 40;
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
+
+/** A value read from the URL, cleaned the way the be's range accepts it. */
+function clean(value: string, max: number): string | undefined {
+  return (
+    value.replace(CONTROL_CHARS, "").trim().slice(0, max).trim() || undefined
+  );
+}
 
 export function CooksHomePage() {
   const { t, i18n } = useTranslation();
@@ -31,7 +41,7 @@ export function CooksHomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const text = searchParams.get("q") ?? "";
   const chosenAnimal = searchParams.get("animal") || undefined;
-  const method = searchParams.get("method") || undefined;
+  const method = clean(searchParams.get("method") ?? "", METHOD_MAX);
   function writeParams(next: Record<string, string | undefined>) {
     setSearchParams(
       (prev) => {
@@ -45,9 +55,7 @@ export function CooksHomePage() {
       { replace: true },
     );
   }
-  const q =
-    useDebounced(text, SEARCH_DEBOUNCE_MS).trim().slice(0, SEARCH_MAX).trim() ||
-    undefined;
+  const q = clean(useDebounced(text, SEARCH_DEBOUNCE_MS), SEARCH_MAX);
   const facets = useCookFacets();
   // An animal the facets no longer list has no name to show: drop it.
   const animal = facets.data?.animals.some((a) => a.id === chosenAnimal)
