@@ -347,6 +347,30 @@ describe("CookFormPage", () => {
     );
   });
 
+  it("fills what an older draft lacks from the cook", async () => {
+    const fetchMock = stubApi({
+      cook: cookFixture({ notes: "Wrapped at 70", weight_kg: 2.5 }),
+    });
+    // An older draft shape: some inputs are missing.
+    saveDraft(draftKey("c1"), {
+      values: { method: "Grill" } as Values,
+      rating: null,
+      cutId: CUT.id,
+      units: "metric",
+    });
+    renderAt("/cooks/c1/edit");
+    expect(await screen.findByRole("combobox", { name: "Method" })).toHaveValue(
+      "Grill",
+    );
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
+      "Wrapped at 70",
+    );
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue(2.5);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    await save();
+    expect(await sentBody(fetchMock, "PATCH")).toEqual({ method: "Grill" });
+  });
+
   it("test starter list with no cooks", async () => {
     stubApi();
     renderAt(`/cooks/new?cut=${CUT.id}`);

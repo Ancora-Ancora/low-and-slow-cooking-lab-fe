@@ -270,7 +270,11 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
   const units = unitsOf(me);
   const [today] = useState(localToday);
   const [initial] = useState(() => prefill(cook, units, today));
-  const [values, setValues] = useState(draft?.values ?? initial);
+  // An older draft may lack inputs: those start from their prefill.
+  const [values, setValues] = useState<Values>(() => ({
+    ...initial,
+    ...draft?.values,
+  }));
   const [rating, setRating] = useState(
     draft ? draft.rating : (cook?.rating ?? null),
   );
