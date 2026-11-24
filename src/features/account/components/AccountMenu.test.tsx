@@ -98,6 +98,61 @@ describe("AccountMenu", () => {
     expect(logout?.method).toBe("POST");
   });
 
+  it("test Escape closes the menu and focuses its toggle", async () => {
+    stubApi(true);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    const button = screen.getByRole("button", { name: "Account" });
+    await userEvent.click(button);
+    expect(screen.getByRole("radiogroup", { name: "Units" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+  });
+
+  it("test Escape from a units radio closes the menu", async () => {
+    stubApi(true);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    const button = screen.getByRole("button", { name: "Account" });
+    await userEvent.click(button);
+    screen.getByRole("radio", { name: "US (°F, lb)" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("test a click outside closes the menu", async () => {
+    stubApi(true);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    const button = screen.getByRole("button", { name: "Account" });
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("link", { name: "Browse cuts" }));
+    expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("test a click inside the menu keeps it open", async () => {
+    stubApi(true);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByText("Matteo", { selector: "p" }));
+    expect(screen.getByRole("radiogroup", { name: "Units" })).toBeVisible();
+  });
+
+  it("test Tab past the last control closes the menu", async () => {
+    stubApi(true);
+    renderAt("/");
+    await screen.findByRole("link", { name: "Browse cuts" });
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    screen.getByRole("button", { name: "Sign out" }).focus();
+    await userEvent.tab();
+    expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
+  });
+
   it("test no account menu when signed out", async () => {
     stubApi(false);
     renderAt("/welcome");
