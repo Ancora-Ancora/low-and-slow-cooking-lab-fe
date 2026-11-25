@@ -58,6 +58,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 
 - One job, `checks` (15-minute limit), working directory `fe`. It checks out this repo into `fe/` and the be's `develop` into `be/`, side by side, then runs the same commands as `## Commands`: `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm gen:api:check`, `pnpm gen:catalog:check` (the last two read `../be/openapi.json` and `../be/catalog.json`).
 - `ci-workflow.test.ts` pins the workflow's shape: update both together.
+- `sh scripts/ci/gen-checks-against-be.sh` (from the repo root) rehearses the two generated-file checks locally against the be's committed `openapi.json` and `catalog.json`. `BE_REPO` is the be clone (default `../low-and-slow-cooking-lab-be`), `BE_REF` the ref (default `origin/develop`, fetched first). Exit `0` current, `1` stale (the failing check's status), `2` be unreadable.
 - Deploy key: the be repo is private, so the checkout of `be/` uses the secret `BE_DEPLOY_KEY`, a read-only deploy key on the be repo. A missing or revoked key fails the job at that checkout. To set it up or rotate it (a temp dir `<tmp>`; delete both key files afterwards):
   - `ssh-keygen -t ed25519 -N "" -C "fe CI" -f <tmp>/be_deploy_key`
   - `gh repo deploy-key add <tmp>/be_deploy_key.pub -R Ancora-Ancora/low-and-slow-cooking-lab-be -t "fe CI"` (read-only by default)
