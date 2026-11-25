@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 
 const root = import.meta.dirname;
 
-function layoutSection(): string {
+/** The `## <title>` section of CLAUDE.md, up to the next `## ` heading. */
+function section(title: string): string {
   const text = readFileSync(join(root, "CLAUDE.md"), "utf8");
-  const start = text.indexOf("## Layout");
+  const start = text.indexOf(`## ${title}\n`);
+  if (start === -1) return "";
   const end = text.indexOf("\n## ", start + 1);
-  return text.slice(start, end);
+  return end === -1 ? text.slice(start) : text.slice(start, end);
 }
 
 function modules(dir: string): string[] {
@@ -30,7 +32,7 @@ function entries(dir: string): string[] {
 }
 
 describe("CLAUDE.md Layout", () => {
-  const layout = layoutSection();
+  const layout = section("Layout");
 
   it("names every feature folder", () => {
     const missing = entries("src/features").filter(
@@ -59,6 +61,24 @@ describe("CLAUDE.md Layout", () => {
       (name) => !layout.includes(name),
     );
 
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("CLAUDE.md CI", () => {
+  it("documents the workflow, the deploy key and the merge gate", () => {
+    const ci = section("CI");
+    const missing = [
+      ".github/workflows/ci.yml",
+      "BE_DEPLOY_KEY",
+      "gh repo deploy-key add",
+      "gh secret set BE_DEPLOY_KEY",
+      "gh pr checks",
+      "--watch",
+      "nightly",
+    ].filter((needed) => !ci.includes(needed));
+
+    expect(ci).not.toBe("");
     expect(missing).toEqual([]);
   });
 });
