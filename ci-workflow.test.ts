@@ -89,6 +89,14 @@ describe("CI workflow", () => {
 
     expect(pnpm).toBeGreaterThanOrEqual(0);
     expect(node).toBeGreaterThan(pnpm);
+    expect(
+      steps
+        .map((step, index) =>
+          step.uses === "actions/checkout@v7" ? index : -1,
+        )
+        .filter((index) => index >= 0)
+        .every((index) => index < pnpm),
+    ).toBe(true);
     expect(steps[pnpm].with).toEqual({ package_json_file: "fe/package.json" });
     expect(steps[node].with).toEqual({
       "node-version-file": "fe/.nvmrc",
@@ -99,11 +107,13 @@ describe("CI workflow", () => {
 
   it("runs every check in fe, in order", () => {
     const runs = steps.filter((step) => step.run !== undefined);
-    const inFe = (step: Step) =>
-      step["working-directory"] === "fe" ||
-      job.defaults?.run?.["working-directory"] === "fe";
-
-    expect(runs.every(inFe)).toBe(true);
+    expect(job.defaults?.run?.["working-directory"]).toBe("fe");
+    expect(
+      runs.filter(
+        (step) =>
+          "working-directory" in step && step["working-directory"] !== "fe",
+      ),
+    ).toEqual([]);
     expect(runs.map((step) => step.run)).toEqual([
       "pnpm install --frozen-lockfile",
       "pnpm format:check",
