@@ -12,6 +12,7 @@ interface Step {
   env?: Record<string, string>;
   "working-directory"?: string;
   "continue-on-error"?: unknown;
+  if?: unknown;
 }
 
 interface Workflow {
@@ -24,6 +25,9 @@ interface Workflow {
     {
       "runs-on": string;
       "timeout-minutes": number;
+      "continue-on-error"?: unknown;
+      if?: unknown;
+      permissions?: unknown;
       defaults?: { run?: { "working-directory"?: string } };
       steps: Step[];
     }
@@ -54,7 +58,7 @@ describe("CI workflow", () => {
 
   it("cancels superseded pull request runs only", () => {
     expect(workflow.concurrency).toEqual({
-      group: "ci-${{ github.event.pull_request.number || github.ref }}",
+      group: "ci-${{ github.event.pull_request.number || github.sha }}",
       "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
     });
   });
@@ -66,6 +70,13 @@ describe("CI workflow", () => {
     expect(job["timeout-minutes"]).toBe(15);
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(steps.filter((step) => "continue-on-error" in step)).toEqual([]);
+  });
+
+  it("cannot skip a check quietly", () => {
+    expect("continue-on-error" in job).toBe(false);
+    expect("if" in job).toBe(false);
+    expect("permissions" in job).toBe(false);
+    expect(steps.filter((step) => "if" in step)).toEqual([]);
   });
 
   it("checks out fe and the be's develop side by side", () => {
