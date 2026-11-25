@@ -85,7 +85,11 @@
   "offline": {
     "title": "Sei offline",
     "body": "Quest'app ha bisogno di una connessione.",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "unreachable": {
+      "title": "Servizio non raggiungibile",
+      "body": "Il server non risponde in questo momento. Riprova tra poco."
+    }
   },
   "cooks": {
     "cutCooks": {
@@ -164,7 +168,6 @@
       "minutes": "Minuti",
       "save": "Salva",
       "changeCut": "Cambia taglio",
-      "discardForCut": "Scartare le modifiche non salvate e scegliere un altro taglio?",
       "chooseCut": "Scegli un taglio",
       "noCut": "Prima scegli il taglio che hai cotto.",
       "methodRequired": "Inserisci il metodo.",

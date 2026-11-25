@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { cookFixture } from "../../../test/cook";
 import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
 import type { Cook } from "../api";
+import { draftKey, readDraft, saveDraft, type Values } from "../formDraft";
 
 const CUT = cookFixture().cut;
 const OTHER_CUT = {
@@ -15,6 +16,18 @@ const OTHER_CUT = {
   id: "beef-italian-8",
   number: 8,
   names: { it: "Biancostato", en: "Short plate" },
+};
+
+const EMPTY: Values = {
+  name: "",
+  method: "",
+  cooking_temperature_c: "",
+  core_temperature_c: "",
+  weight_kg: "",
+  hours: "",
+  minutes: "",
+  notes: "",
+  last_cooked: "2026-11-19",
 };
 
 type Stub = {
@@ -119,7 +132,10 @@ describe("CookFormPage", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 19, 10, 0));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
 
   it("test save a new cook", async () => {
     const fetchMock = stubApi();
@@ -217,38 +233,142 @@ describe("CookFormPage", () => {
     ).toHaveAttribute("href", "/animals?pick=cook");
   });
 
-  it("test change cut asks before discarding typed input", async () => {
+  it("keeps the typed method through Change cut", async () => {
     stubApi();
+    const confirm = vi.spyOn(window, "confirm");
     const router = renderAt(`/cooks/new?cut=${CUT.id}`);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await userEvent.type(
       await screen.findByRole("combobox", { name: "Method" }),
-      "Smoked",
+      "Smoker",
     );
-    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
-    expect(confirm).toHaveBeenCalledWith(
-      "Discard your unsaved changes and pick another cut?",
-    );
-    expect(router.state.location.pathname).toBe("/cooks/new");
-    confirm.mockReturnValue(true);
-    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
-    expect(confirm).toHaveBeenCalledTimes(2);
-    await vi.waitFor(() =>
-      expect(router.state.location.pathname).toBe("/animals"),
-    );
-    expect(router.state.location.search).toBe("?pick=cook");
-  });
-
-  it("test change cut goes straight away on a clean form", async () => {
-    stubApi();
-    const router = renderAt("/cooks/c1/edit");
-    const confirm = vi.spyOn(window, "confirm");
-    await screen.findByRole("combobox", { name: "Method" });
     await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
     expect(confirm).not.toHaveBeenCalled();
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/animals"),
     );
+    await act(() => router.navigate(`/cooks/new?cut=${OTHER_CUT.id}`));
+    expect(await screen.findByText("Short plate")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Method" })).toHaveValue(
+      "Smoker",
+    );
+  });
+
+  it("cancelling the pick keeps the cut picked before", async () => {
+    stubApi();
+    const router = renderAt(`/cooks/c1/edit?cut=${OTHER_CUT.id}`);
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Notes" }),
+      " more",
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/animals"),
+    );
+    await act(() => router.navigate("/cooks/c1/edit"));
+    expect(await screen.findByText("Short plate")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
+      `${cookFixture().notes ?? ""} more`,
+    );
+  });
+
+  it("New cook starts clean", async () => {
+    stubApi();
+    saveDraft(draftKey(), {
+      values: { ...EMPTY, method: "Smoker" },
+      rating: null,
+      cutId: CUT.id,
+      units: "metric",
+    });
+    renderAt("/");
+    await userEvent.click(
+      await screen.findByRole("link", { name: "New cook" }),
+    );
+    expect(readDraft(draftKey())).toBeNull();
+  });
+
+  it("ignores a draft in other units", async () => {
+    stubApi();
+    saveDraft(draftKey("c1"), {
+      values: { ...EMPTY, method: "Grill" },
+      rating: null,
+      cutId: OTHER_CUT.id,
+      units: "us",
+    });
+    renderAt("/cooks/c1/edit");
+    expect(await screen.findByText("Brisket")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Method" })).toHaveValue(
+      cookFixture().method,
+    );
+  });
+
+  it("starts another cook's edit form from that cook", async () => {
+    const c1 = cookFixture({ id: "c1", method: "Smoked" });
+    const c2 = cookFixture({ id: "c2", method: "Oven", notes: "Second" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: Request) => {
+        const { pathname } = new URL(request.url);
+        if (pathname === "/api/me") {
+          return Promise.resolve(Response.json(meFixture()));
+        }
+        if (pathname === "/api/cooks/facets") {
+          return Promise.resolve(Response.json({ animals: [], methods: [] }));
+        }
+        if (pathname === `/api/catalog/cuts/${CUT.id}`) {
+          return Promise.resolve(Response.json(CUT));
+        }
+        if (pathname === "/api/cooks/c1") {
+          return Promise.resolve(Response.json(c1));
+        }
+        if (pathname === "/api/cooks/c2") {
+          return Promise.resolve(Response.json(c2));
+        }
+        return new Promise<Response>(() => {});
+      }),
+    );
+    saveDraft(draftKey("c1"), {
+      values: { ...EMPTY, method: "Grill", notes: "Draft of c1" },
+      rating: null,
+      cutId: CUT.id,
+      units: "metric",
+    });
+    const router = renderAt("/cooks/c1/edit");
+    expect(await screen.findByRole("combobox", { name: "Method" })).toHaveValue(
+      "Grill",
+    );
+    await act(() => router.navigate("/cooks/c2/edit"));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
+        "Second",
+      ),
+    );
+    expect(screen.getByRole("combobox", { name: "Method" })).toHaveValue(
+      "Oven",
+    );
+  });
+
+  it("fills what an older draft lacks from the cook", async () => {
+    const fetchMock = stubApi({
+      cook: cookFixture({ notes: "Wrapped at 70", weight_kg: 2.5 }),
+    });
+    // An older draft shape: some inputs are missing.
+    saveDraft(draftKey("c1"), {
+      values: { method: "Grill" } as Values,
+      rating: null,
+      cutId: CUT.id,
+      units: "metric",
+    });
+    renderAt("/cooks/c1/edit");
+    expect(await screen.findByRole("combobox", { name: "Method" })).toHaveValue(
+      "Grill",
+    );
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
+      "Wrapped at 70",
+    );
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue(2.5);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    await save();
+    expect(await sentBody(fetchMock, "PATCH")).toEqual({ method: "Grill" });
   });
 
   it("test starter list with no cooks", async () => {

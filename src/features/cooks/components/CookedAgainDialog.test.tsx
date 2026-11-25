@@ -80,6 +80,25 @@ describe("CookedAgainDialog", () => {
     });
   });
 
+  it('sends a null rating when "No rating" is chosen', async () => {
+    const fetchMock = stubApi();
+    renderWithProviders(
+      <CookedAgainDialog
+        cook={cookFixture({ rating: 4 })}
+        open
+        onClose={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByLabelText("No rating"));
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("POST");
+    expect(new URL(request.url).pathname).toBe("/api/cooks/c1/cooked-again");
+    const body = (await request.clone().json()) as { rating: number | null };
+    expect(body.rating).toBeNull();
+  });
+
   it("sends nothing on cancel", async () => {
     const fetchMock = stubApi();
     const onClose = vi.fn();

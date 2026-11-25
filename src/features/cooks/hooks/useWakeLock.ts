@@ -29,8 +29,10 @@ function createController(
   let off = false;
   let pending = false;
   let sentinel: WakeLockSentinel | null = null;
+  let current: WakeLockState | null = null;
 
   function set(state: WakeLockState) {
+    current = state;
     if (!disposed) setState(state);
   }
 
@@ -65,7 +67,10 @@ function createController(
   async function request(afterTap: boolean) {
     if (disposed || off || pending || sentinel) return;
     pending = true;
-    set("requesting");
+    // A retry on its own from `unavailable` stays silent, so the toggle does
+    // not flicker (design H7); the toggle's own tap request is not silent.
+    const silent = !afterTap && current === "unavailable";
+    if (!silent) set("requesting");
     try {
       const granted = await lock.request("screen");
       pending = false;
@@ -81,6 +86,11 @@ function createController(
       // Any refusal means "not held" (research note 2026-11-19 §5).
       pending = false;
       if (disposed || off) return;
+      if (silent) {
+        // A toggle tap absorbed by this request ends here, not in `off`.
+        if (current !== "unavailable") set("unavailable");
+        return;
+      }
       if (afterTap) {
         stopWaitingForTap();
         set("unavailable");

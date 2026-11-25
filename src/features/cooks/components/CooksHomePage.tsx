@@ -1,8 +1,9 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
 import type { CookListOrder } from "../api";
+import { draftKey, dropDraft } from "../formDraft";
 import { ApiError } from "../../../shared/api/errors";
 import { useDebounced } from "../../../shared/hooks/useDebounced";
 import { hasFilter } from "../hasFilter";
@@ -21,17 +22,57 @@ const ORDERS = [
 
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_MAX = 60;
+const METHOD_MAX = 40;
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
+
+/** A value read from the URL, cleaned the way the be's range accepts it. */
+function clean(value: string, max: number): string | undefined {
+  return (
+    value.replace(CONTROL_CHARS, "").trim().slice(0, max).trim() || undefined
+  );
+}
 
 export function CooksHomePage() {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState(readOrder);
   const searchId = useId();
-  const [text, setText] = useState("");
-  const [chosenAnimal, setAnimal] = useState<string>();
-  const [method, setMethod] = useState<string>();
-  const q =
-    useDebounced(text, SEARCH_DEBOUNCE_MS).trim().slice(0, SEARCH_MAX).trim() ||
-    undefined;
+  // The search and chips live in the URL, so they survive opening a cook and a reload.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlText = searchParams.get("q") ?? "";
+  // The input keeps its own text: the router applies a search change later,
+  // so an input bound to the URL would get the old text back after each key
+  // (the caret jumps, an IME composition breaks).
+  const [text, setText] = useState(urlText);
+  const typed = useDebounced(text, SEARCH_DEBOUNCE_MS);
+  const [seenUrlText, setSeenUrlText] = useState(urlText);
+  if (urlText !== seenUrlText) {
+    setSeenUrlText(urlText);
+    // Not the debounced write landing: back, forward or a link changed `q`.
+    if (urlText !== typed) setText(urlText);
+  }
+  const chosenAnimal = searchParams.get("animal") || undefined;
+  const method = clean(searchParams.get("method") ?? "", METHOD_MAX);
+  function writeParams(next: Record<string, string | undefined>) {
+    setSearchParams(
+      (prev) => {
+        const merged = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(next)) {
+          if (value) merged.set(key, value);
+          else merged.delete(key);
+        }
+        return merged;
+      },
+      { replace: true },
+    );
+  }
+  useEffect(() => {
+    // Only the debounced text reaches the URL: one write, one list request.
+    if (typed !== urlText) writeParams({ q: typed });
+    // Only a new debounced text writes; the URL's own changes re-sync `text`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
+  const q = clean(urlText, SEARCH_MAX);
   const facets = useCookFacets();
   // An animal the facets no longer list has no name to show: drop it.
   const animal = facets.data?.animals.some((a) => a.id === chosenAnimal)
@@ -94,8 +135,7 @@ export function CooksHomePage() {
         method={method}
         onChange={(next) => {
           setCookOrder.reset();
-          setAnimal(next.animal);
-          setMethod(next.method);
+          writeParams({ animal: next.animal, method: next.method });
         }}
       />
       {cooks.isError && <p role="alert">{t("cooks.home.error")}</p>}
@@ -107,7 +147,11 @@ export function CooksHomePage() {
           ) : (
             <>
               <p>{t("cooks.home.empty")}</p>
-              <Link to={pickCutHref()} className={styles.primary}>
+              <Link
+                to={pickCutHref()}
+                className={styles.primary}
+                onClick={() => dropDraft(draftKey())}
+              >
                 {t("cooks.home.newCook")}
               </Link>
             </>
@@ -133,6 +177,7 @@ export function CooksHomePage() {
       <Link
         to={pickCutHref()}
         className={styles.fab}
+        onClick={() => dropDraft(draftKey())}
         aria-label={t("cooks.home.newCook")}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">

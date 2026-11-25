@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { draftKey, dropDraft } from "../formDraft";
 import { useCooks } from "../hooks/useCooks";
 import { CookCard } from "./CookCard";
 import styles from "./CutCooks.module.css";
@@ -24,6 +25,7 @@ export function CutCooks({ cutId }: { cutId: string }) {
       <Link
         to={`/cooks/new?cut=${encodeURIComponent(cutId)}`}
         className={styles.new}
+        onClick={() => dropDraft(draftKey())}
       >
         {t("cooks.cutCooks.new")}
       </Link>

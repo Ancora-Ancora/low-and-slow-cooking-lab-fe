@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../../../shared/i18n";
 import { navigateTo } from "../../../shared/navigation";
@@ -19,12 +19,50 @@ export function AccountMenu() {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const popoverId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !rootRef.current?.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [open]);
 
   if (!me) return null;
 
   return (
-    <div className={styles.menu}>
+    <div
+      ref={rootRef}
+      className={styles.menu}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          toggleRef.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (
+          open &&
+          next instanceof Node &&
+          !event.currentTarget.contains(next)
+        ) {
+          setOpen(false);
+        }
+      }}
+    >
       <button
+        ref={toggleRef}
         type="button"
         className={styles.button}
         aria-expanded={open}

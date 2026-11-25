@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useMe } from "../features/account/hooks/useMe";
-import { ApiError } from "../shared/api/errors";
+import { ApiError, isUnreachable } from "../shared/api/errors";
 
 export function RequireUser() {
   const { data: me, error } = useMe();
@@ -15,8 +15,8 @@ export function RequireUser() {
       />
     );
   }
-  // A non-401 API failure reaches the route's errorElement; a network failure
-  // is left to the offline handling.
-  if (error instanceof ApiError) throw error;
+  // A non-401 API failure reaches the route's errorElement; an unreachable
+  // backend is left to the retry page of OfflineGate.
+  if (error instanceof ApiError && !isUnreachable(error)) throw error;
   return null;
 }
