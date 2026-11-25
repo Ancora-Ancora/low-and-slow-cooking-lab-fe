@@ -73,11 +73,15 @@ describe("CI workflow", () => {
       (step) => step.uses === "actions/checkout@v7",
     );
 
-    expect(checkouts.map((step) => step.with)).toContainEqual({ path: "fe" });
+    expect(checkouts.map((step) => step.with)).toContainEqual({
+      path: "fe",
+      "persist-credentials": false,
+    });
     expect(checkouts.map((step) => step.with)).toContainEqual({
       repository: "Ancora-Ancora/low-and-slow-cooking-lab-be",
       ref: "develop",
       path: "be",
+      "persist-credentials": false,
       "ssh-key": "${{ secrets.BE_DEPLOY_KEY }}",
     });
     expect(checkouts).toHaveLength(2);
