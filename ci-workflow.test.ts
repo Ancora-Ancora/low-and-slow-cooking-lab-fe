@@ -1,0 +1,119 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "yaml";
+import { describe, expect, it } from "vitest";
+
+interface Step {
+  name?: string;
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, string>;
+  "working-directory"?: string;
+  "continue-on-error"?: unknown;
+}
+
+interface Workflow {
+  name: string;
+  on: Record<string, unknown>;
+  concurrency: Record<string, unknown>;
+  permissions: Record<string, unknown>;
+  jobs: Record<
+    string,
+    {
+      "runs-on": string;
+      "timeout-minutes": number;
+      defaults?: { run?: { "working-directory"?: string } };
+      steps: Step[];
+    }
+  >;
+}
+
+const workflow = parse(
+  readFileSync(join(import.meta.dirname, ".github/workflows/ci.yml"), "utf8"),
+) as Workflow;
+const job = workflow.jobs.checks;
+const steps = job.steps;
+
+function indexOfUses(prefix: string): number {
+  return steps.findIndex((step) => step.uses?.startsWith(prefix));
+}
+
+describe("CI workflow", () => {
+  it("runs on pull requests, develop, on demand and nightly", () => {
+    const on = workflow.on as Record<string, { branches?: string[] }>;
+
+    expect(Object.keys(on).sort()).toEqual(
+      ["pull_request", "push", "schedule", "workflow_dispatch"].sort(),
+    );
+    expect(on.pull_request.branches).toEqual(["develop"]);
+    expect(on.push).toEqual({ branches: ["develop"] });
+    expect(on.schedule).toEqual([{ cron: "17 3 * * *" }]);
+  });
+
+  it("cancels superseded pull request runs only", () => {
+    expect(workflow.concurrency).toEqual({
+      group: "ci-${{ github.event.pull_request.number || github.ref }}",
+      "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+    });
+  });
+
+  it("has one job with a fixed runner, a time limit and read-only access", () => {
+    expect(workflow.name).toBe("CI");
+    expect(Object.keys(workflow.jobs)).toEqual(["checks"]);
+    expect(job["runs-on"]).toBe("ubuntu-24.04");
+    expect(job["timeout-minutes"]).toBe(15);
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(steps.filter((step) => "continue-on-error" in step)).toEqual([]);
+  });
+
+  it("checks out fe and the be's develop side by side", () => {
+    const checkouts = steps.filter(
+      (step) => step.uses === "actions/checkout@v7",
+    );
+
+    expect(checkouts.map((step) => step.with)).toContainEqual({ path: "fe" });
+    expect(checkouts.map((step) => step.with)).toContainEqual({
+      repository: "Ancora-Ancora/low-and-slow-cooking-lab-be",
+      ref: "develop",
+      path: "be",
+      "ssh-key": "${{ secrets.BE_DEPLOY_KEY }}",
+    });
+    expect(checkouts).toHaveLength(2);
+  });
+
+  it("sets up pnpm from package.json before node", () => {
+    const pnpm = indexOfUses("pnpm/action-setup@v6");
+    const node = indexOfUses("actions/setup-node@v7");
+
+    expect(pnpm).toBeGreaterThanOrEqual(0);
+    expect(node).toBeGreaterThan(pnpm);
+    expect(steps[pnpm].with).toEqual({ package_json_file: "fe/package.json" });
+    expect(steps[node].with).toEqual({
+      "node-version-file": "fe/.nvmrc",
+      cache: "pnpm",
+      "cache-dependency-path": "fe/pnpm-lock.yaml",
+    });
+  });
+
+  it("runs every check in fe, in order", () => {
+    const runs = steps.filter((step) => step.run !== undefined);
+    const inFe = (step: Step) =>
+      step["working-directory"] === "fe" ||
+      job.defaults?.run?.["working-directory"] === "fe";
+
+    expect(runs.every(inFe)).toBe(true);
+    expect(runs.map((step) => step.run)).toEqual([
+      "pnpm install --frozen-lockfile",
+      "pnpm format:check",
+      "pnpm lint",
+      "pnpm test",
+      "pnpm build",
+      "pnpm gen:api:check",
+      "pnpm gen:catalog:check",
+    ]);
+    expect(runs[5].env).toEqual({ API_SCHEMA: "../be/openapi.json" });
+    expect(runs[6].env).toEqual({ CATALOG_JSON: "../be/catalog.json" });
+  });
+});

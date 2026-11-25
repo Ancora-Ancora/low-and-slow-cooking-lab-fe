@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: fe
+    steps:
+      - name: Check out fe
+        uses: actions/checkout@v7
+        with:
+          path: fe
+      - name: Check out be
+        uses: actions/checkout@v7
+        with:
+          repository: Ancora-Ancora/low-and-slow-cooking-lab-be
+          ref: develop
+          path: be
+          ssh-key: ${{ secrets.BE_DEPLOY_KEY }}
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: fe/package.json
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: fe/.nvmrc
+          cache: pnpm
+          cache-dependency-path: fe/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Format
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Test
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+      - name: API client is current
+        run: pnpm gen:api:check
+        env:
+          API_SCHEMA: ../be/openapi.json
+      - name: Catalog is current
+        run: pnpm gen:catalog:check
+        env:
+          CATALOG_JSON: ../be/catalog.json
