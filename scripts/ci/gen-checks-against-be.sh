@@ -21,7 +21,12 @@ if ! git -C "$BE_REPO" rev-parse >/dev/null 2>&1; then
 fi
 
 case "$BE_REF" in
-  origin/*) git -C "$BE_REPO" fetch -q origin "${BE_REF#origin/}" ;;
+  origin/*)
+    if ! git -C "$BE_REPO" fetch -q origin "${BE_REF#origin/}"; then
+      echo "cannot fetch $BE_REF in $BE_REPO" >&2
+      exit 2
+    fi
+    ;;
 esac
 
 tmp="$(mktemp -d)"
