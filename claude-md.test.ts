@@ -81,4 +81,12 @@ describe("CLAUDE.md CI", () => {
     expect(ci).not.toBe("");
     expect(missing).toEqual([]);
   });
+
+  it("describes the per-commit concurrency group of non-PR runs", () => {
+    // ci.yml keys non-PR runs on github.sha: one group per commit, not one per run.
+    const ci = section("CI");
+
+    expect(ci).not.toContain("their own group");
+    expect(ci).toContain("one group per commit");
+  });
 });

@@ -54,7 +54,7 @@ When the backend is unreachable the proxy answers `502 Bad Gateway`. The backend
 
 ## CI
 
-`.github/workflows/ci.yml` (workflow `CI`) runs on pull requests to `develop`, on pushes to `develop`, manually, and as a nightly run (03:17 UTC, on `develop`) that catches the fe falling behind a be change. A newer push cancels the superseded run of the same pull request; runs on `develop`, manual runs and the nightly each have their own group and are never cancelled. No step or job can be skipped or allowed to fail. Branches without a pull request are not tested.
+`.github/workflows/ci.yml` (workflow `CI`) runs on pull requests to `develop`, on pushes to `develop`, manually, and as a nightly run (03:17 UTC, on `develop`) that catches the fe falling behind a be change. A newer push cancels the superseded run of the same pull request; runs on `develop`, manual runs and the nightly are never cancelled while running: they have one group per commit (`github.sha`), so a run waits for an earlier one on the same commit, and of several runs waiting on one commit only the newest is kept. No step or job can be skipped or allowed to fail. Branches without a pull request are not tested.
 
 - One job, `checks` (15-minute limit), working directory `fe`. It checks out this repo into `fe/` and the be's `develop` into `be/`, side by side, then runs the same commands as `## Commands`: `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm gen:api:check`, `pnpm gen:catalog:check` (the last two read `../be/openapi.json` and `../be/catalog.json`).
 - `ci-workflow.test.ts` pins the workflow's shape: update both together.
