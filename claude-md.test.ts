@@ -82,6 +82,28 @@ describe("CLAUDE.md CI", () => {
     expect(missing).toEqual([]);
   });
 
+  it("runs only commands that ## Commands lists", () => {
+    // "the same commands as `## Commands`: `a`, `b`, ..." must be true of each one.
+    const ci = section("CI");
+    const listed =
+      ci.match(/same commands as `## Commands`: (.*?)\./)?.[1] ?? "";
+    const quoted = [...listed.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const commands = section("Commands");
+
+    expect(quoted.length).toBeGreaterThan(0);
+    expect(
+      quoted.filter((command) => !commands.includes(`\`${command}\``)),
+    ).toEqual([]);
+  });
+
+  it("is named in the Layout bullet of claude-md.test.ts", () => {
+    const bullet = section("Layout")
+      .split("\n")
+      .find((line) => line.startsWith("- `claude-md.test.ts`"));
+
+    expect(bullet).toContain("`## CI`");
+  });
+
   it("describes the per-commit concurrency group of non-PR runs", () => {
     // ci.yml keys non-PR runs on github.sha: one group per commit, not one per run.
     const ci = section("CI");
