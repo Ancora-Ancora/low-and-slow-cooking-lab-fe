@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 
 const root = import.meta.dirname;
 
-function layoutSection(): string {
+/** The `## <title>` section of CLAUDE.md, up to the next `## ` heading. */
+function section(title: string): string {
   const text = readFileSync(join(root, "CLAUDE.md"), "utf8");
-  const start = text.indexOf("## Layout");
+  const start = text.indexOf(`## ${title}\n`);
+  if (start === -1) return "";
   const end = text.indexOf("\n## ", start + 1);
-  return text.slice(start, end);
+  return end === -1 ? text.slice(start) : text.slice(start, end);
 }
 
 function modules(dir: string): string[] {
@@ -30,7 +32,7 @@ function entries(dir: string): string[] {
 }
 
 describe("CLAUDE.md Layout", () => {
-  const layout = layoutSection();
+  const layout = section("Layout");
 
   it("names every feature folder", () => {
     const missing = entries("src/features").filter(
@@ -60,5 +62,63 @@ describe("CLAUDE.md Layout", () => {
     );
 
     expect(missing).toEqual([]);
+  });
+});
+
+describe("CLAUDE.md CI", () => {
+  it("documents the workflow, the read token and the merge gate", () => {
+    const ci = section("CI");
+    const missing = [
+      ".github/workflows/ci.yml",
+      "BE_READ_TOKEN",
+      "https://github.com/settings/personal-access-tokens/new",
+      "Contents: Read-only",
+      "gh secret set BE_READ_TOKEN",
+      "gh pr checks",
+      "--watch",
+      "nightly",
+    ].filter((needed) => !ci.includes(needed));
+
+    expect(ci).not.toBe("");
+    expect(missing).toEqual([]);
+  });
+
+  it("names no deploy key", () => {
+    const ci = section("CI");
+    const found = ["BE_DEPLOY_KEY", "ssh-keygen", "deploy-key"].filter((word) =>
+      ci.includes(word),
+    );
+
+    expect(found).toEqual([]);
+  });
+
+  it("runs only commands that ## Commands lists", () => {
+    // "the same commands as `## Commands`: `a`, `b`, ..." must be true of each one.
+    const ci = section("CI");
+    const listed =
+      ci.match(/same commands as `## Commands`: (.*?)\./)?.[1] ?? "";
+    const quoted = [...listed.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const commands = section("Commands");
+
+    expect(quoted.length).toBeGreaterThan(0);
+    expect(
+      quoted.filter((command) => !commands.includes(`\`${command}\``)),
+    ).toEqual([]);
+  });
+
+  it("is named in the Layout bullet of claude-md.test.ts", () => {
+    const bullet = section("Layout")
+      .split("\n")
+      .find((line) => line.startsWith("- `claude-md.test.ts`"));
+
+    expect(bullet).toContain("`## CI`");
+  });
+
+  it("describes the per-commit concurrency group of non-PR runs", () => {
+    // ci.yml keys non-PR runs on github.sha: one group per commit, not one per run.
+    const ci = section("CI");
+
+    expect(ci).not.toContain("their own group");
+    expect(ci).toContain("one group per commit");
   });
 });
