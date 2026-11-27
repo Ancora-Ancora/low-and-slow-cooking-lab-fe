@@ -66,13 +66,14 @@ describe("CLAUDE.md Layout", () => {
 });
 
 describe("CLAUDE.md CI", () => {
-  it("documents the workflow, the deploy key and the merge gate", () => {
+  it("documents the workflow, the read token and the merge gate", () => {
     const ci = section("CI");
     const missing = [
       ".github/workflows/ci.yml",
-      "BE_DEPLOY_KEY",
-      "gh repo deploy-key add",
-      "gh secret set BE_DEPLOY_KEY",
+      "BE_READ_TOKEN",
+      "https://github.com/settings/personal-access-tokens/new",
+      "Contents: Read-only",
+      "gh secret set BE_READ_TOKEN",
       "gh pr checks",
       "--watch",
       "nightly",
@@ -80,6 +81,15 @@ describe("CLAUDE.md CI", () => {
 
     expect(ci).not.toBe("");
     expect(missing).toEqual([]);
+  });
+
+  it("names no deploy key", () => {
+    const ci = section("CI");
+    const found = ["BE_DEPLOY_KEY", "ssh-keygen", "deploy-key"].filter((word) =>
+      ci.includes(word),
+    );
+
+    expect(found).toEqual([]);
   });
 
   it("runs only commands that ## Commands lists", () => {

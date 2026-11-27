@@ -93,8 +93,11 @@ describe("CI workflow", () => {
       ref: "develop",
       path: "be",
       "persist-credentials": false,
-      "ssh-key": "${{ secrets.BE_DEPLOY_KEY }}",
+      token: "${{ secrets.BE_READ_TOKEN }}",
     });
+    expect(steps.filter((step) => step.with && "ssh-key" in step.with)).toEqual(
+      [],
+    );
     expect(checkouts).toHaveLength(2);
   });
 
