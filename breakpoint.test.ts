@@ -1,5 +1,4 @@
 // @vitest-environment node
-/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -14,8 +13,8 @@ const widths = (css: string) =>
 
 describe("layout breakpoint", () => {
   const files = {
-    RootLayout: read("./RootLayout.module.css"),
-    TwoColumns: read("../shared/layout/TwoColumns.module.css"),
+    RootLayout: read("./src/app/RootLayout.module.css"),
+    TwoColumns: read("./src/shared/layout/TwoColumns.module.css"),
   };
 
   it("has a min-width media query in each file", () => {
