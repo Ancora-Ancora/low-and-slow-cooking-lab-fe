@@ -44,6 +44,7 @@ function AnimalView({ animal }: { animal: Animal }) {
   function choose(style: string) {
     saveStyle(style);
     setStored(style);
+    setActive(null);
   }
 
   function removeAnimal() {
@@ -113,7 +114,12 @@ function AnimalView({ animal }: { animal: Animal }) {
                 <ButcherChart
                   chartId={chart.id}
                   cuts={chart.cuts}
-                  highlight={active === null ? [] : [active]}
+                  highlight={
+                    active !== null &&
+                    chart.cuts.some((c) => c.number === active && c.has_area)
+                      ? [active]
+                      : []
+                  }
                   onSelect={(cutId) =>
                     void navigate(
                       pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`,

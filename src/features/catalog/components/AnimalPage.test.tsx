@@ -250,6 +250,15 @@ describe("AnimalPage", () => {
       expect(area(7)).not.toHaveClass(styles.highlight);
     });
 
+    it("marks nothing for a cut with no area", async () => {
+      stubApi();
+      renderAt("/animals/beef");
+      const row = await screen.findByRole("link", { name: "90 · Frattaglie" });
+      await userEvent.hover(row);
+      expect(document.querySelector(`.${styles.highlight}`)).toBeNull();
+      expect(document.querySelector(`.${styles.dimmed}`)).toBeNull();
+    });
+
     it("lays the chart and the cuts in two columns", async () => {
       stubApi();
       renderAt("/animals/beef");
