@@ -18,6 +18,7 @@ import { ButcherChart } from "./ButcherChart";
 import { CutList } from "./CutList";
 import { NameAction } from "./NameForm";
 import { PickBanner } from "./PickBanner";
+import { TwoColumns } from "../../../shared/layout/TwoColumns";
 
 function AnimalView({ animal }: { animal: Animal }) {
   const { t, i18n } = useTranslation();
@@ -29,6 +30,7 @@ function AnimalView({ animal }: { animal: Animal }) {
   const ref =
     animal.charts.find((chart) => chart.style?.id === preferred) ??
     animal.charts[0];
+  const [active, setActive] = useState<number | null>(null);
   const { data: chart } = useChart(ref.id);
   const addCut = useAddCut(ref.id);
   const rename = useRenameAnimal(animal.id);
@@ -48,6 +50,33 @@ function AnimalView({ animal }: { animal: Animal }) {
     if (!window.confirm(t("catalog.edit.confirmDeleteAnimal"))) return;
     remove.mutate();
   }
+
+  const styleSelector = choices.length > 1 && (
+    <div
+      role="radiogroup"
+      aria-label={t("catalog.animal.style")}
+      className={styles.styles}
+    >
+      {choices.map(({ style }) => (
+        <label key={style!.id} className={styles.style}>
+          <input
+            type="radio"
+            name="style"
+            checked={style!.id === ref.style?.id}
+            onChange={() => choose(style!.id)}
+          />
+          {localName(style!.names, i18n.language)}
+        </label>
+      ))}
+    </div>
+  );
+  const addCutAction = (
+    <NameAction
+      button={t("catalog.edit.addCut")}
+      onSubmit={addCut.mutateAsync}
+      onDone={() => undefined}
+    />
+  );
 
   return (
     <section>
@@ -74,44 +103,44 @@ function AnimalView({ animal }: { animal: Animal }) {
           )}
         </div>
       )}
-      {choices.length > 1 && (
-        <div
-          role="radiogroup"
-          aria-label={t("catalog.animal.style")}
-          className={styles.styles}
-        >
-          {choices.map(({ style }) => (
-            <label key={style!.id} className={styles.style}>
-              <input
-                type="radio"
-                name="style"
-                checked={style!.id === ref.style?.id}
-                onChange={() => choose(style!.id)}
-              />
-              {localName(style!.names, i18n.language)}
-            </label>
-          ))}
-        </div>
-      )}
-      {chart && (
+      {ref.style !== null ? (
+        <TwoColumns
+          layout="media"
+          start={
+            <>
+              {styleSelector}
+              {chart && (
+                <ButcherChart
+                  chartId={chart.id}
+                  cuts={chart.cuts}
+                  highlight={active === null ? [] : [active]}
+                  onSelect={(cutId) =>
+                    void navigate(
+                      pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`,
+                    )
+                  }
+                />
+              )}
+            </>
+          }
+          end={
+            chart && (
+              <>
+                <CutList cuts={chart.cuts} pick={pick} onActive={setActive} />
+                {addCutAction}
+              </>
+            )
+          }
+        />
+      ) : (
         <>
-          {ref.style !== null && (
-            <ButcherChart
-              chartId={chart.id}
-              cuts={chart.cuts}
-              onSelect={(cutId) =>
-                void navigate(
-                  pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`,
-                )
-              }
-            />
+          {styleSelector}
+          {chart && (
+            <>
+              <CutList cuts={chart.cuts} pick={pick} />
+              {addCutAction}
+            </>
           )}
-          <CutList cuts={chart.cuts} pick={pick} />
-          <NameAction
-            button={t("catalog.edit.addCut")}
-            onSubmit={addCut.mutateAsync}
-            onDone={() => undefined}
-          />
         </>
       )}
     </section>

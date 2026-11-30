@@ -1,10 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../../app/router";
 import { initI18n } from "../../../shared/i18n";
 import { renderWithProviders } from "../../../test/render";
+import styles from "./ButcherChart.module.css";
 
 const italian = { id: "italian", names: { it: "Italiano", en: "Italian" } };
 const american = { id: "american", names: { it: "Americano", en: "American" } };
@@ -220,6 +221,71 @@ describe("AnimalPage", () => {
     stubApi();
     renderAt("/animals/nope");
     expect(await screen.findByText(/404/)).toBeInTheDocument();
+  });
+
+  describe("two columns", () => {
+    const area = (n: number) => document.querySelector(`[data-cut='${n}']`);
+
+    it("marks a cut's area while the pointer is over its row", async () => {
+      stubApi();
+      renderAt("/animals/beef");
+      const row = await screen.findByRole("link", {
+        name: "7 · Punta di petto",
+      });
+      await userEvent.hover(row);
+      expect(area(7)).toHaveClass(styles.highlight);
+      await userEvent.unhover(row);
+      expect(area(7)).not.toHaveClass(styles.highlight);
+    });
+
+    it("marks a cut's area while its row has the focus", async () => {
+      stubApi();
+      renderAt("/animals/beef");
+      const row = await screen.findByRole("link", {
+        name: "7 · Punta di petto",
+      });
+      act(() => row.focus());
+      expect(area(7)).toHaveClass(styles.highlight);
+      act(() => row.blur());
+      expect(area(7)).not.toHaveClass(styles.highlight);
+    });
+
+    it("lays the chart and the cuts in two columns", async () => {
+      stubApi();
+      renderAt("/animals/beef");
+      await screen.findByRole("list", { name: "Tagli" });
+      expect(
+        document.querySelector('[data-layout="two-columns"]'),
+      ).not.toBeNull();
+    });
+
+    it("keeps pick mode in two columns", async () => {
+      stubApi();
+      const router = renderAt("/animals/beef?pick=cook");
+      expect(
+        await screen.findByText("Scegli un taglio per la tua cotta"),
+      ).toBeInTheDocument();
+      expect(
+        document.querySelector('[data-layout="two-columns"]'),
+      ).not.toBeNull();
+      await userEvent.click(
+        within(await screen.findByRole("list", { name: "Tagli" })).getByRole(
+          "link",
+          {
+            name: "1 · Collo",
+          },
+        ),
+      );
+      expect(router.state.location.pathname).toBe("/cooks/new");
+      expect(router.state.location.search).toBe("?cut=beef-italian-1");
+    });
+
+    it("renders a custom animal without two columns", async () => {
+      stubApi();
+      renderAt("/animals/a1b2");
+      expect(await screen.findByText("1 · Spalla")).toBeInTheDocument();
+      expect(document.querySelector('[data-layout="two-columns"]')).toBeNull();
+    });
   });
 
   describe("pick mode", () => {
