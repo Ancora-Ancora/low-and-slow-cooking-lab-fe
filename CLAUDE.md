@@ -28,7 +28,7 @@ React 19, Vite, TypeScript, TanStack Query, React Router (data mode), openapi-fe
 - `src/test/render.tsx` `renderWithProviders` (StrictMode + `AppProviders` with a fresh query client).
 - `src/test/setup.ts` Vitest setup (jest-dom matchers, `afterEach(cleanup)`; Vitest globals are off, so Testing Library does not auto-clean).
 - `vite-proxy.ts` dev-proxy error handler (`answerBadGateway`).
-- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`, `pwa.config.ts`, `pwa-assets.config.ts`, `pwa.test.ts`, `claude-md.test.ts`, `breakpoint.test.ts` (one `min-width: 64rem` across `RootLayout.module.css` and `TwoColumns.module.css`), `ci-workflow.test.ts`, `source-comments.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
+- Root TS files (`vite.config.ts`, `vite-proxy.ts`, `vite-proxy.test.ts`, `eslint-config.test.ts`, `pwa.config.ts`, `pwa-assets.config.ts`, `pwa.test.ts`, `claude-md.test.ts`, `breakpoint.test.ts` (one `min-width: 64rem` across `RootLayout.module.css`, `TwoColumns.module.css` and `CooksHomePage.module.css`), `ci-workflow.test.ts`, `source-comments.test.ts`) are type-checked by `tsconfig.node.json`; add any new root TS file to its `include` list.
 
 ## Dev proxy
 

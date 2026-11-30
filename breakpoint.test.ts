@@ -15,6 +15,9 @@ describe("layout breakpoint", () => {
   const files = {
     RootLayout: read("./src/app/RootLayout.module.css"),
     TwoColumns: read("./src/shared/layout/TwoColumns.module.css"),
+    CooksHomePage: read(
+      "./src/features/cooks/components/CooksHomePage.module.css",
+    ),
   };
 
   it("has a min-width media query in each file", () => {
@@ -23,7 +26,7 @@ describe("layout breakpoint", () => {
     }
   });
 
-  it("uses one breakpoint, 64rem, across both files", () => {
+  it("uses one breakpoint, 64rem, across all files", () => {
     const all = Object.values(files).flatMap(widths);
     expect([...new Set(all)]).toEqual(["64rem"]);
   });
