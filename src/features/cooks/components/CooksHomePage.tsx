@@ -172,7 +172,7 @@ export function CooksHomePage() {
         </ul>
       )}
       <Link to="/animals" className={styles.primary}>
-        {t("cooks.home.browse")}
+        {t("frame.nav.browse")}
       </Link>
       <Link
         to={pickCutHref()}

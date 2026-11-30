@@ -121,9 +121,11 @@ describe("CooksHomePage", () => {
   it("opens the animals page from Browse cuts", async () => {
     stubApi([]);
     const router = renderAt();
-    await userEvent.click(
-      await screen.findByRole("link", { name: "Sfoglia i tagli" }),
-    );
+    // The frame's header link comes first; the home's own link is the last.
+    const links = await screen.findAllByRole("link", {
+      name: "Sfoglia i tagli",
+    });
+    await userEvent.click(links.at(-1) as HTMLElement);
     expect(router.state.location.pathname).toBe("/animals");
   });
 

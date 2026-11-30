@@ -73,7 +73,7 @@ describe("router", () => {
     stubApi(200);
     renderAt("/");
     expect(
-      await screen.findByRole("link", { name: "Browse cuts" }),
+      await screen.findByRole("button", { name: "Menu" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Custom" })).toBeChecked();
   });
@@ -97,7 +97,7 @@ describe("router", () => {
       </AppProviders>,
     );
     expect(
-      await screen.findByRole("link", { name: "Browse cuts" }),
+      await screen.findByRole("button", { name: "Menu" }),
     ).toBeInTheDocument();
     await client
       .fetchQuery({
@@ -134,7 +134,7 @@ describe("router", () => {
     stubApi(200);
     const router = renderAt("/");
     expect(
-      await screen.findByRole("link", { name: "Browse cuts" }),
+      await screen.findByRole("button", { name: "Menu" }),
     ).toBeInTheDocument();
     await router.navigate("/status");
     expect(await screen.findByRole("status")).toBeInTheDocument();
@@ -144,7 +144,7 @@ describe("router", () => {
       expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0);
     });
     expect(
-      await screen.findByRole("link", { name: "Browse cuts" }),
+      await screen.findByRole("button", { name: "Menu" }),
     ).toBeInTheDocument();
   });
 
@@ -179,7 +179,7 @@ describe("router", () => {
     stubApi(200);
     renderAt("/welcome");
     expect(
-      await screen.findByRole("link", { name: "Browse cuts" }),
+      await screen.findByRole("button", { name: "Menu" }),
     ).toBeInTheDocument();
   });
 

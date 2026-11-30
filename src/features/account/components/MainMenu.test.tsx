@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -7,6 +8,7 @@ import { initI18n } from "../../../shared/i18n";
 import { navigateTo } from "../../../shared/navigation";
 import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
+import { MainMenu } from "./MainMenu";
 
 vi.mock("../../../shared/navigation", () => ({ navigateTo: vi.fn() }));
 
@@ -71,18 +73,62 @@ function renderAt(path: string) {
   renderWithProviders(<RouterProvider router={router} />);
 }
 
-describe("AccountMenu", () => {
+function renderWith(nav: ReactNode) {
+  renderWithProviders(<MainMenu nav={nav} />);
+}
+
+describe("MainMenu", () => {
   beforeEach(() => {
     initI18n("en");
     localStorage.clear();
     vi.mocked(navigateTo).mockClear();
   });
 
+  it("test the toggle is named Menu", async () => {
+    stubApi(true);
+    renderAt("/");
+    expect(
+      await screen.findByRole("button", { name: "Menu" }),
+    ).toBeInTheDocument();
+  });
+
+  it("test nav renders above the account block", async () => {
+    stubApi(true);
+    renderWith(<a href="/x">Go</a>);
+    await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+    const link = screen.getByRole("link", { name: "Go" });
+    const name = screen.getByText("Matteo", { selector: "p" });
+    expect(
+      link.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("test choosing a link closes the menu", async () => {
+    stubApi(true);
+    renderWith(
+      <a
+        href="#go"
+        onClick={(event) => {
+          event.preventDefault();
+        }}
+      >
+        Go
+      </a>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+    await userEvent.click(screen.getByRole("link", { name: "Go" }));
+    expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
   it("test sign out from the menu", async () => {
     const { fetchMock } = stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    const button = screen.getByRole("button", { name: "Account" });
+    await screen.findByRole("button", { name: "Menu" });
+    const button = screen.getByRole("button", { name: "Menu" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).not.toHaveAttribute("aria-controls");
     await userEvent.click(button);
@@ -101,8 +147,8 @@ describe("AccountMenu", () => {
   it("test Escape closes the menu and focuses its toggle", async () => {
     stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    const button = screen.getByRole("button", { name: "Account" });
+    await screen.findByRole("button", { name: "Menu" });
+    const button = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(button);
     expect(screen.getByRole("radiogroup", { name: "Units" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
@@ -114,8 +160,8 @@ describe("AccountMenu", () => {
   it("test Escape from a units radio closes the menu", async () => {
     stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    const button = screen.getByRole("button", { name: "Account" });
+    await screen.findByRole("button", { name: "Menu" });
+    const button = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(button);
     screen.getByRole("radio", { name: "US (°F, lb)" }).focus();
     await userEvent.keyboard("{Escape}");
@@ -126,10 +172,15 @@ describe("AccountMenu", () => {
   it("test a click outside closes the menu", async () => {
     stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    const button = screen.getByRole("button", { name: "Account" });
+    await screen.findByRole("button", { name: "Menu" });
+    const button = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(button);
-    await userEvent.click(screen.getByRole("link", { name: "Browse cuts" }));
+    // The home page's own link comes last; the header link comes before it.
+    await userEvent.click(
+      screen
+        .getAllByRole("link", { name: "Browse cuts" })
+        .at(-1) as HTMLElement,
+    );
     expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
@@ -137,8 +188,8 @@ describe("AccountMenu", () => {
   it("test a click inside the menu keeps it open", async () => {
     stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     await userEvent.click(screen.getByText("Matteo", { selector: "p" }));
     expect(screen.getByRole("radiogroup", { name: "Units" })).toBeVisible();
   });
@@ -146,8 +197,8 @@ describe("AccountMenu", () => {
   it("test Tab past the last control closes the menu", async () => {
     stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     screen.getByRole("button", { name: "Sign out" }).focus();
     await userEvent.tab();
     expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
@@ -157,14 +208,14 @@ describe("AccountMenu", () => {
     stubApi(false);
     renderAt("/welcome");
     await screen.findByRole("link", { name: "Sign in / Sign up" });
-    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
   });
 
   it("test sign out failure", async () => {
     stubApi(true, 500);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    const button = screen.getByRole("button", { name: "Account" });
+    await screen.findByRole("button", { name: "Menu" });
+    const button = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(button);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -177,8 +228,8 @@ describe("AccountMenu", () => {
   it("test units selector shows the choice and saves a change", async () => {
     const { patches } = stubApi(true);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     const group = screen.getByRole("radiogroup", { name: "Units" });
     expect(group).toBeInTheDocument();
     const metric = screen.getByRole("radio", { name: "Metric (°C, kg)" });
@@ -196,8 +247,8 @@ describe("AccountMenu", () => {
   it("test units not saved shows a message and keeps the choice", async () => {
     stubApi(true, 200, meFixture(), 500);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     await userEvent.click(screen.getByRole("radio", { name: "US (°F, lb)" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Units not saved. Try again.",
@@ -211,8 +262,8 @@ describe("AccountMenu", () => {
     const old = { display_name: "Matteo", language: "en" };
     stubApi(true, 200, old as ReturnType<typeof meFixture>);
     renderAt("/");
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(
       screen.getByRole("radio", { name: "Metric (°C, kg)" }),
     ).toBeChecked();

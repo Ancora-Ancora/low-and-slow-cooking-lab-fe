@@ -34,6 +34,33 @@
   align-items: center;
 }
 
+.headerNav {
+  display: none;
+}
+
+.headerNav a,
+.menuNav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  border-bottom: 3px solid transparent;
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.headerNav a[aria-current="page"],
+.menuNav a[aria-current="page"] {
+  border-bottom-color: var(--color-accent);
+}
+
+.menuNav {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
 .main {
   padding-block-start: 1rem;
 }
@@ -48,6 +75,15 @@
   .frame {
     max-width: 75rem;
     padding-inline: 2rem;
+  }
+
+  .headerNav {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  .menuNav {
+    display: none;
   }
 
   .main {
