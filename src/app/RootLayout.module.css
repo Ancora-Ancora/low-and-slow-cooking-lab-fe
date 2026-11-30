@@ -32,3 +32,28 @@
   display: flex;
   align-items: center;
 }
+
+.main {
+  padding-block-start: 1rem;
+}
+
+.main > :global(*) {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+/* Same breakpoint as src/shared/layout/TwoColumns.module.css */
+@media (min-width: 64rem) {
+  .frame {
+    max-width: 75rem;
+    padding-inline: 2rem;
+  }
+
+  .main {
+    padding-block-start: 1.5rem;
+  }
+
+  .main:has([data-layout="two-columns"]) > :global(*) {
+    max-width: none;
+  }
+}

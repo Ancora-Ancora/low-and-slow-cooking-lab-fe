@@ -16,7 +16,7 @@ export function RootLayout() {
           <AccountMenu />
         </div>
       </header>
-      <main>
+      <main className={styles.main}>
         <OfflineGate>
           <Outlet />
         </OfflineGate>
