@@ -79,6 +79,29 @@ function AnimalView({ animal }: { animal: Animal }) {
     />
   );
 
+  // Only a cut with a drawn area on this chart is marked; any other cut marks nothing.
+  const marked =
+    active !== null &&
+    chart?.cuts.some((c) => c.number === active && c.has_area)
+      ? [active]
+      : [];
+  const chartView = chart && ref.style !== null && (
+    <ButcherChart
+      chartId={chart.id}
+      cuts={chart.cuts}
+      highlight={marked}
+      onSelect={(cutId) =>
+        void navigate(pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`)
+      }
+    />
+  );
+  const cutList = chart && (
+    <>
+      <CutList cuts={chart.cuts} pick={pick} onActive={setActive} />
+      {addCutAction}
+    </>
+  );
+
   return (
     <section>
       {pick && <PickBanner pick={pick} />}
@@ -110,43 +133,15 @@ function AnimalView({ animal }: { animal: Animal }) {
           start={
             <>
               {styleSelector}
-              {chart && (
-                <ButcherChart
-                  chartId={chart.id}
-                  cuts={chart.cuts}
-                  highlight={
-                    active !== null &&
-                    chart.cuts.some((c) => c.number === active && c.has_area)
-                      ? [active]
-                      : []
-                  }
-                  onSelect={(cutId) =>
-                    void navigate(
-                      pick ? pickedCutHref(cutId, pick) : `/cuts/${cutId}`,
-                    )
-                  }
-                />
-              )}
+              {chartView}
             </>
           }
-          end={
-            chart && (
-              <>
-                <CutList cuts={chart.cuts} pick={pick} onActive={setActive} />
-                {addCutAction}
-              </>
-            )
-          }
+          end={cutList}
         />
       ) : (
         <>
           {styleSelector}
-          {chart && (
-            <>
-              <CutList cuts={chart.cuts} pick={pick} />
-              {addCutAction}
-            </>
-          )}
+          {cutList}
         </>
       )}
     </section>
