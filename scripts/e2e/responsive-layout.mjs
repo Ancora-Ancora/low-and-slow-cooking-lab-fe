@@ -98,6 +98,87 @@ async function run() {
     for (const card of await cards().all()) out.push((await box(card)).y);
     return out;
   };
+  const near = (a, b) => Math.abs(a - b) <= TOL;
+  // The frame is the header's parent; its computed max-width is verified,
+  // so a layout that stops constraining it cannot pass by coincidence.
+  const frameInfo = async () => {
+    const info = await page.locator("header").evaluate((header) => {
+      const frame = header.parentElement;
+      const r = frame.getBoundingClientRect();
+      return {
+        x: r.x,
+        width: r.width,
+        maxWidth:
+          header.ownerDocument.defaultView.getComputedStyle(frame).maxWidth,
+      };
+    });
+    return { ...info, maxPx: parseFloat(info.maxWidth) };
+  };
+  const checkFrame = async (viewport, expectedMax) => {
+    const f = await frameInfo();
+    if (!near(f.maxPx, expectedMax)) {
+      throw new Error(
+        `frame max-width is ${f.maxWidth}, want ${expectedMax}px`,
+      );
+    }
+    const want = Math.min(expectedMax, viewport);
+    if (!near(f.width, want)) {
+      throw new Error(`frame is ${fmt(f.width)}px wide, want ${want}px`);
+    }
+    const right = viewport - (f.x + f.width);
+    if (!near(f.x, right)) {
+      throw new Error(`not centred: ${fmt(f.x)}px left, ${fmt(right)}px right`);
+    }
+    return f;
+  };
+  // Every child of main: width and centring inside the frame.
+  const checkContent = async (frame, wantWidth, mustBeNarrower) => {
+    const children = await page.locator("main > *").all();
+    if (children.length === 0) throw new Error("main is empty");
+    const frameCentre = frame.x + frame.width / 2;
+    for (const child of children) {
+      const b = await box(child);
+      if (!near(b.width, wantWidth)) {
+        throw new Error(
+          `main child is ${fmt(b.width)}px wide, want ${wantWidth}px`,
+        );
+      }
+      if (!near(b.x + b.width / 2, frameCentre)) {
+        throw new Error(
+          `main child centre ${fmt(b.x + b.width / 2)}, frame ${fmt(frameCentre)}`,
+        );
+      }
+      if (mustBeNarrower && frame.width <= b.width) {
+        throw new Error(`frame ${fmt(frame.width)}px not wider than content`);
+      }
+    }
+  };
+  const scrollMetrics = () =>
+    page.evaluate(
+      "({ scrollY: window.scrollY, doc: document.documentElement.scrollHeight, vh: window.innerHeight })",
+    );
+  const scrollDown = async () => {
+    const before = await scrollMetrics();
+    if (before.doc <= before.vh + TOL) {
+      throw new Error(
+        `page does not scroll: ${before.doc}px in ${before.vh}px`,
+      );
+    }
+    await page.mouse.move(10, 10);
+    await page.mouse.wheel(0, 100000);
+    await page.waitForFunction("window.scrollY > 0");
+    // wait until the scroll position stops moving
+    let last = -1;
+    for (let i = 0; i < 50; i++) {
+      const now = (await scrollMetrics()).scrollY;
+      if (now === last) break;
+      last = now;
+      await sleep(100);
+    }
+    const after = await scrollMetrics();
+    if (after.scrollY <= 0) throw new Error("page did not scroll");
+    return after;
+  };
   const sameRow = (a, b) => Math.abs(a - b) <= TOL;
   const waitCards = async (count) => {
     const deadline = Date.now() + TIMEOUT;
@@ -200,6 +281,19 @@ async function run() {
     if ((await popover.getByRole("link", { name: "My cooks" }).count()) > 0) {
       throw new Error("My cooks inside the open menu");
     }
+    if (
+      (await popover.getByRole("link", { name: "Browse cuts" }).count()) > 0
+    ) {
+      throw new Error("Browse cuts inside the open menu");
+    }
+    if ((await popover.getByText(displayName, { exact: true }).count()) !== 1) {
+      throw new Error("display name missing from the open menu");
+    }
+    if (
+      (await popover.getByRole("button", { name: "Sign out" }).count()) !== 1
+    ) {
+      throw new Error("Sign out missing from the open menu");
+    }
     await menuToggle().click();
   });
 
@@ -208,16 +302,8 @@ async function run() {
     async () => {
       await page.goto(`${base}/cooks/${cookId}`);
       await page.locator("main > *").first().waitFor();
-      const header = await box(page.locator("header"));
-      for (const child of await page.locator("main > *").all()) {
-        const b = await box(child);
-        if (b.width > 30 * REM + TOL) {
-          throw new Error(`main child is ${fmt(b.width)}px wide`);
-        }
-        if (header.width <= b.width) {
-          throw new Error(`header ${fmt(header.width)}px not wider`);
-        }
-      }
+      const frame = await checkFrame(1280, 75 * REM);
+      await checkContent(frame, 30 * REM, true);
     },
   );
 
@@ -229,21 +315,11 @@ async function run() {
     await page.waitForURL(`${base}/animals`);
   });
 
-  await check("1920: the frame is at most 75rem and centred", async () => {
+  await check("1920: the frame is 75rem wide and centred", async () => {
     await view(1920);
     await page.goto(`${base}/`);
     await page.getByLabel("Search", { exact: true }).waitFor();
-    const frame = await box(page.locator("header").locator(".."));
-    if (frame.width > 75 * REM + TOL) {
-      throw new Error(`frame is ${fmt(frame.width)}px wide`);
-    }
-    const left = frame.x;
-    const right = 1920 - (frame.x + frame.width);
-    if (Math.abs(left - right) > TOL) {
-      throw new Error(
-        `not centred: ${fmt(left)}px left, ${fmt(right)}px right`,
-      );
-    }
+    await checkFrame(1920, 75 * REM);
   });
 
   for (const width of [1000, 375]) {
@@ -253,7 +329,12 @@ async function run() {
         await view(width);
         await page.goto(`${base}/`);
         await page.getByLabel("Search", { exact: true }).waitFor();
-        for (const link of await headerNav().all()) {
+        // getByRole skips hidden elements: count the links in the DOM instead.
+        const present = page.locator("header nav a");
+        if ((await present.count()) !== 2) {
+          throw new Error("header links are not in the page");
+        }
+        for (const link of await present.all()) {
           if (await link.isVisible())
             throw new Error("a header link is visible");
         }
@@ -275,12 +356,12 @@ async function run() {
           );
         }
         await menuToggle().click();
-        for (const child of await page.locator("main > *").all()) {
-          const m = await box(child);
-          if (m.width > 30 * REM + TOL) {
-            throw new Error(`main child is ${fmt(m.width)}px wide`);
-          }
-        }
+        const frame = await checkFrame(width, 32 * REM);
+        await checkContent(
+          frame,
+          Math.min(30 * REM, frame.width - 2 * REM),
+          false,
+        );
       },
     );
   }
@@ -353,13 +434,45 @@ async function run() {
           `chart ends at ${fmt(c.x + c.width)}, list starts at ${fmt(l.x)}`,
         );
       }
-      await cutRows().last().scrollIntoViewIfNeeded();
-      await page.keyboard.press("End");
-      await sleep(200);
-      const after = await box(chart());
-      if (after.y < -TOL || after.y + after.height > HEIGHT + TOL) {
+      const after = await scrollDown();
+      const last = await box(cutRows().last());
+      if (last.y <= c.y + c.height) {
         throw new Error(
-          `chart at ${fmt(after.y)}..${fmt(after.y + after.height)} of ${HEIGHT}`,
+          `last row at ${fmt(last.y)} is not below the chart's start`,
+        );
+      }
+      const now = await box(chart());
+      if (now.y < -TOL || now.y + now.height > after.vh + TOL) {
+        throw new Error(
+          `chart at ${fmt(now.y)}..${fmt(now.y + now.height)} of ${after.vh} after scrolling ${after.scrollY}px`,
+        );
+      }
+    },
+  );
+
+  await check(
+    "1280 home: the start column stays in view while the cards scroll",
+    async () => {
+      // A short window so the six cards scroll for sure.
+      await page.setViewportSize({ width: 1280, height: 300 });
+      await page.goto(`${base}/`);
+      await page.getByLabel("Search", { exact: true }).waitFor();
+      await page.getByLabel("Last cooked", { exact: true }).check();
+      await waitCards(6);
+      const search = page.getByLabel("Search", { exact: true });
+      const before = await box(search);
+      if (before.y < 0 || before.y + before.height > 300) {
+        throw new Error(`search starts outside the window at ${fmt(before.y)}`);
+      }
+      const after = await scrollDown();
+      const lastCard = await box(cards().last());
+      if (lastCard.y + lastCard.height > after.vh + TOL) {
+        throw new Error("the last card is not in view after scrolling");
+      }
+      const now = await box(search);
+      if (now.y < -TOL || now.y + now.height > after.vh + TOL) {
+        throw new Error(
+          `search at ${fmt(now.y)} of ${after.vh} after scrolling ${after.scrollY}px`,
         );
       }
     },
