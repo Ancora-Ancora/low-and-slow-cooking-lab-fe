@@ -10,7 +10,7 @@ export const MAIN_NAV = [
 export function MainNav({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
-    <nav className={className}>
+    <nav className={className} aria-label={t("frame.nav.label")}>
       {MAIN_NAV.map(({ to, label }) => (
         <NavLink key={to} to={to} end={to === "/"}>
           {t(label)}

@@ -6,6 +6,7 @@
     "back": "Back",
     "menu": "Menu",
     "nav": {
+      "label": "Main",
       "cooks": "My cooks",
       "browse": "Browse cuts"
     }

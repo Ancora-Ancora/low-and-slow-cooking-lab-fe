@@ -46,9 +46,14 @@ function renderHome() {
   renderWithProviders(<RouterProvider router={router} />);
 }
 
-// The header and the open menu both offer the link; the header's nav is first.
+// The header and the open menu both offer the link: use the nav that is not
+// inside the menu popover (the popover has an id); the name follows the language.
 const headerLink = (name: string) =>
-  within(screen.getAllByRole("navigation")[0]).getByRole("link", { name });
+  within(
+    screen
+      .getAllByRole("navigation", { name: /^(Main|Principale)$/ })
+      .find((nav) => !nav.closest("[id]")) as HTMLElement,
+  ).getByRole("link", { name });
 
 describe("useLanguage", () => {
   beforeEach(() => {

@@ -6,6 +6,7 @@
     "back": "Indietro",
     "menu": "Menu",
     "nav": {
+      "label": "Principale",
       "cooks": "Le mie cotture",
       "browse": "Sfoglia i tagli"
     }

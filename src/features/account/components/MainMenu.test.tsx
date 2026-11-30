@@ -176,9 +176,12 @@ describe("MainMenu", () => {
     const button = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(button);
     // The header and the open menu both offer the link: click the header's,
-    // the first navigation.
+    // the navigation outside the menu popover (the popover has an id).
+    const headerNav = screen
+      .getAllByRole("navigation", { name: "Main" })
+      .find((nav) => !nav.closest("[id]")) as HTMLElement;
     await userEvent.click(
-      within(screen.getAllByRole("navigation")[0]).getByRole("link", {
+      within(headerNav).getByRole("link", {
         name: "Browse cuts",
       }),
     );
@@ -205,7 +208,7 @@ describe("MainMenu", () => {
     expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
   });
 
-  it("test no account menu when signed out", async () => {
+  it("test no main menu when signed out", async () => {
     stubApi(false);
     renderAt("/welcome");
     await screen.findByRole("link", { name: "Sign in / Sign up" });

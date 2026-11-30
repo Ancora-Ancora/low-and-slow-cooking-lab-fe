@@ -13,6 +13,13 @@ function renderAt(path: string) {
 }
 
 describe("MainNav", () => {
+  it("has an accessible name", () => {
+    renderAt("/x");
+    expect(
+      screen.getByRole("navigation", { name: "Main" }),
+    ).toBeInTheDocument();
+  });
+
   it("links to the home and the animals page", () => {
     renderAt("/x");
     expect(screen.getByRole("link", { name: "My cooks" })).toHaveAttribute(
