@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,6 +46,10 @@ function renderHome() {
   renderWithProviders(<RouterProvider router={router} />);
 }
 
+// The header and the open menu both offer the link; the header's nav is first.
+const headerLink = (name: string) =>
+  within(screen.getAllByRole("navigation")[0]).getByRole("link", { name });
+
 describe("useLanguage", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -71,9 +75,9 @@ describe("useLanguage", () => {
       screen.getByRole("combobox", { name: "Language" }),
       "Italiano",
     );
-    expect(
-      (await screen.findAllByRole("link", { name: "Sfoglia i tagli" })).length,
-    ).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     expect(patched).toEqual([{ language: "it" }]);
   });
 
@@ -88,9 +92,7 @@ describe("useLanguage", () => {
       "Italiano",
     );
     await waitFor(() => {
-      expect(
-        screen.getAllByRole("link", { name: "Browse cuts" })[0],
-      ).toBeInTheDocument();
+      expect(headerLink("Browse cuts")).toBeInTheDocument();
     });
     expect(document.documentElement.lang).toBe("en");
   });
@@ -131,21 +133,19 @@ describe("useLanguage", () => {
       screen.getByRole("combobox", { name: "Language" }),
       "Italiano",
     );
-    expect(
-      (await screen.findAllByRole("link", { name: "Sfoglia i tagli" })).length,
-    ).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     await act(() => client.invalidateQueries({ queryKey: ["me"] }));
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    expect(
-      screen.getAllByRole("link", { name: "Sfoglia i tagli" })[0],
-    ).toBeInTheDocument();
+    expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
     await act(async () => {
       finishPatch();
       await Promise.resolve();
     });
-    expect(
-      (await screen.findAllByRole("link", { name: "Sfoglia i tagli" })).length,
-    ).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     expect(document.documentElement.lang).toBe("it");
   });
 
@@ -154,9 +154,9 @@ describe("useLanguage", () => {
     localStorage.setItem("lsl.languageChoice", "it");
     stubApi({ display_name: "Matteo", language: "it" });
     renderHome();
-    expect(
-      (await screen.findAllByRole("link", { name: "Sfoglia i tagli" })).length,
-    ).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     await waitFor(() => {
       expect(localStorage.getItem("lsl.languageChoice")).toBeNull();
     });

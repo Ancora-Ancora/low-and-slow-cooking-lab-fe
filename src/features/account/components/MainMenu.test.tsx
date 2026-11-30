@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -175,11 +175,12 @@ describe("MainMenu", () => {
     await screen.findByRole("button", { name: "Menu" });
     const button = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(button);
-    // The home page's own link comes last; the header link comes before it.
+    // The header and the open menu both offer the link: click the header's,
+    // the first navigation.
     await userEvent.click(
-      screen
-        .getAllByRole("link", { name: "Browse cuts" })
-        .at(-1) as HTMLElement,
+      within(screen.getAllByRole("navigation")[0]).getByRole("link", {
+        name: "Browse cuts",
+      }),
     );
     expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
     expect(button).toHaveAttribute("aria-expanded", "false");

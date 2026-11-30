@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { pickCutHref } from "../../../shared/catalog/pick";
+import { TwoColumns } from "../../../shared/layout/TwoColumns";
 import type { CookListOrder } from "../api";
 import { draftKey, dropDraft } from "../formDraft";
 import { ApiError } from "../../../shared/api/errors";
@@ -102,78 +103,90 @@ export function CooksHomePage() {
 
   return (
     <section className={styles.page}>
-      <fieldset className={styles.orders}>
-        <legend>{t("cooks.home.order.label")}</legend>
-        {ORDERS.map(([value, label]) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name="cooks-order"
-              checked={order === value}
-              onChange={() => choose(value)}
+      <TwoColumns
+        layout="sidebar"
+        start={
+          <div className={styles.controls}>
+            <fieldset className={styles.orders}>
+              <legend>{t("cooks.home.order.label")}</legend>
+              {ORDERS.map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="cooks-order"
+                    checked={order === value}
+                    onChange={() => choose(value)}
+                  />
+                  {t(label)}
+                </label>
+              ))}
+            </fieldset>
+            <div className={styles.search}>
+              <label htmlFor={searchId}>{t("cooks.home.search")}</label>
+              <input
+                id={searchId}
+                type="search"
+                maxLength={SEARCH_MAX}
+                value={text}
+                onChange={(e) => {
+                  setCookOrder.reset();
+                  setText(e.target.value);
+                }}
+              />
+            </div>
+            <CookFilters
+              facets={facets.data}
+              animal={animal}
+              method={method}
+              onChange={(next) => {
+                setCookOrder.reset();
+                writeParams({ animal: next.animal, method: next.method });
+              }}
             />
-            {t(label)}
-          </label>
-        ))}
-      </fieldset>
-      <div className={styles.search}>
-        <label htmlFor={searchId}>{t("cooks.home.search")}</label>
-        <input
-          id={searchId}
-          type="search"
-          maxLength={SEARCH_MAX}
-          value={text}
-          onChange={(e) => {
-            setCookOrder.reset();
-            setText(e.target.value);
-          }}
-        />
-      </div>
-      <CookFilters
-        facets={facets.data}
-        animal={animal}
-        method={method}
-        onChange={(next) => {
-          setCookOrder.reset();
-          writeParams({ animal: next.animal, method: next.method });
-        }}
+          </div>
+        }
+        end={
+          <div className={styles.results}>
+            {cooks.isError && <p role="alert">{t("cooks.home.error")}</p>}
+            {orderFailed && <p role="alert">{t("cooks.home.reorderError")}</p>}
+            {cooks.data?.length === 0 && (
+              <div className={styles.empty}>
+                {filtered ? (
+                  <p>{t("cooks.home.noMatch")}</p>
+                ) : (
+                  <>
+                    <p>{t("cooks.home.empty")}</p>
+                    <Link
+                      to={pickCutHref()}
+                      className={styles.primary}
+                      onClick={() => dropDraft(draftKey())}
+                    >
+                      {t("cooks.home.newCook")}
+                    </Link>
+                  </>
+                )}
+              </div>
+            )}
+            {cooks.data && cooks.data.length > 0 && reorderable && (
+              <SortableCookList
+                cooks={cooks.data}
+                onReorder={(next) => setCookOrder.mutate(next)}
+              />
+            )}
+            {cooks.data && cooks.data.length > 0 && !reorderable && (
+              <ul className={`${styles.list} ${styles.grid}`}>
+                {cooks.data.map((cook) => (
+                  <CookCard
+                    key={cook.id}
+                    cook={cook}
+                    language={i18n.language}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+        }
       />
-      {cooks.isError && <p role="alert">{t("cooks.home.error")}</p>}
-      {orderFailed && <p role="alert">{t("cooks.home.reorderError")}</p>}
-      {cooks.data?.length === 0 && (
-        <div className={styles.empty}>
-          {filtered ? (
-            <p>{t("cooks.home.noMatch")}</p>
-          ) : (
-            <>
-              <p>{t("cooks.home.empty")}</p>
-              <Link
-                to={pickCutHref()}
-                className={styles.primary}
-                onClick={() => dropDraft(draftKey())}
-              >
-                {t("cooks.home.newCook")}
-              </Link>
-            </>
-          )}
-        </div>
-      )}
-      {cooks.data && cooks.data.length > 0 && reorderable && (
-        <SortableCookList
-          cooks={cooks.data}
-          onReorder={(next) => setCookOrder.mutate(next)}
-        />
-      )}
-      {cooks.data && cooks.data.length > 0 && !reorderable && (
-        <ul className={styles.list}>
-          {cooks.data.map((cook) => (
-            <CookCard key={cook.id} cook={cook} language={i18n.language} />
-          ))}
-        </ul>
-      )}
-      <Link to="/animals" className={styles.primary}>
-        {t("frame.nav.browse")}
-      </Link>
       <Link
         to={pickCutHref()}
         className={styles.fab}
