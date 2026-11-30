@@ -1,0 +1,27 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Same breakpoint as src/app/RootLayout.module.css */
+@media (min-width: 64rem) {
+  .root {
+    display: grid;
+    gap: 1rem 2rem;
+    align-items: start;
+  }
+
+  .sidebar {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+
+  .media {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .start {
+    position: sticky;
+    top: 1rem;
+  }
+}

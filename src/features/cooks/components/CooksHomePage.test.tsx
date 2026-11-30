@@ -15,6 +15,7 @@ import { cookFixture } from "../../../test/cook";
 import { meFixture } from "../../../test/me";
 import { renderWithProviders } from "../../../test/render";
 import type { Cook } from "../api";
+import styles from "./CooksHomePage.module.css";
 
 const facets = {
   animals: [
@@ -118,13 +119,52 @@ describe("CooksHomePage", () => {
     );
   });
 
-  it("opens the animals page from Browse cuts", async () => {
+  it("offers no Browse cuts link", async () => {
     stubApi([]);
-    const router = renderAt();
+    renderAt();
+    await screen.findByRole("link", { name: "Nuova cottura" });
+    // The frame offers it in its header; the page itself does not.
+    expect(
+      within(screen.getByRole("main")).queryByRole("link", {
+        name: "Sfoglia i tagli",
+      }),
+    ).toBeNull();
+  });
+
+  it("lays out the filters before the cooks in two columns", async () => {
+    stubApi([cookFixture()]);
+    renderAt();
+    const card = await screen.findByRole("link", { name: /Punta di petto/ });
+    const search = screen.getByRole("searchbox");
+    expect(
+      search.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      document.querySelector('[data-layout="two-columns"]'),
+    ).not.toBeNull();
+  });
+
+  it("uses the grid only for the plain list", async () => {
+    stubApi([cookFixture()]);
+    renderAt();
+    await screen.findByRole("link", { name: /Punta di petto/ });
+    // The custom order is the sortable list: no grid.
+    expect(document.querySelector(`.${styles.grid}`)).toBeNull();
     await userEvent.click(
-      await screen.findByRole("link", { name: "Sfoglia i tagli" }),
+      screen.getByRole("radio", { name: "Ultima cottura" }),
     );
-    expect(router.state.location.pathname).toBe("/animals");
+    await screen.findByRole("link", { name: /Punta di petto/ });
+    const list = screen.getByRole("list");
+    expect(list).toHaveClass(styles.grid);
+  });
+
+  it("keeps the empty state in the end column without a grid", async () => {
+    stubApi([]);
+    renderAt();
+    await screen.findByText("Ancora nessuna cottura.");
+    const [invite] = screen.getAllByRole("link", { name: "Nuova cottura" });
+    expect(document.querySelector(`.${styles.grid}`)).toBeNull();
+    expect(invite.closest('[data-layout="two-columns"]')).not.toBeNull();
   });
 
   it("lists in the custom order, then in the remembered one", async () => {

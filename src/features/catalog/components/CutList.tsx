@@ -9,7 +9,15 @@ import { localName } from "../../../shared/catalog/localName";
 import styles from "./CutList.module.css";
 
 /** The ordered cuts of a chart, each a link to its page, or to the cook form in pick mode. */
-export function CutList({ cuts, pick }: { cuts: Cut[]; pick: CutPick | null }) {
+export function CutList({
+  cuts,
+  pick,
+  onActive,
+}: {
+  cuts: Cut[];
+  pick: CutPick | null;
+  onActive?: (cutNumber: number | null) => void;
+}) {
   const { t, i18n } = useTranslation();
   return (
     <ul className={styles.list} aria-label={t("catalog.animal.cuts")}>
@@ -18,6 +26,10 @@ export function CutList({ cuts, pick }: { cuts: Cut[]; pick: CutPick | null }) {
           <Link
             to={pick ? pickedCutHref(cut.id, pick) : `/cuts/${cut.id}`}
             className={styles.row}
+            onPointerEnter={() => onActive?.(cut.number)}
+            onPointerLeave={() => onActive?.(null)}
+            onFocus={() => onActive?.(cut.number)}
+            onBlur={() => onActive?.(null)}
           >
             {`${cut.number} · ${localName(cut.names, i18n.language)}`}
           </Link>

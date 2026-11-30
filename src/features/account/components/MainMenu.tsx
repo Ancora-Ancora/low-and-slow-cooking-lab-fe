@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../../../shared/i18n";
 import { navigateTo } from "../../../shared/navigation";
@@ -7,11 +7,11 @@ import { logout } from "../api";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMe } from "../hooks/useMe";
 import { useSetUnits } from "../hooks/useUnits";
-import styles from "./AccountMenu.module.css";
+import styles from "./MainMenu.module.css";
 
 const UNITS: Units[] = ["metric", "us"];
 
-export function AccountMenu() {
+export function MainMenu({ nav }: { nav?: ReactNode }) {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const { language, change } = useLanguage();
@@ -67,7 +67,7 @@ export function AccountMenu() {
         className={styles.button}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
-        aria-label={t("account.menu")}
+        aria-label={t("frame.menu")}
         onClick={() => {
           setOpen(!open);
         }}
@@ -75,7 +75,19 @@ export function AccountMenu() {
         <span aria-hidden="true">{"\u2261"}</span>
       </button>
       {open && (
-        <div id={popoverId} className={styles.popover}>
+        <div
+          id={popoverId}
+          className={styles.popover}
+          onClick={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest("a") !== null
+            ) {
+              setOpen(false);
+            }
+          }}
+        >
+          {nav}
           <p className={styles.name}>{me.display_name}</p>
           <LanguageSelector value={language} onChange={change} />
           <div role="radiogroup" aria-label={t("account.units.label")}>

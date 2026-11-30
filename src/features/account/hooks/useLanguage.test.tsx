@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,6 +46,15 @@ function renderHome() {
   renderWithProviders(<RouterProvider router={router} />);
 }
 
+// The header and the open menu both offer the link: use the nav that is not
+// inside the menu popover (the popover has an id); the name follows the language.
+const headerLink = (name: string) =>
+  within(
+    screen
+      .getAllByRole("navigation", { name: /^(Main|Principale)$/ })
+      .find((nav) => !nav.closest("[id]")) as HTMLElement,
+  ).getByRole("link", { name });
+
 describe("useLanguage", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -56,7 +65,7 @@ describe("useLanguage", () => {
     stubApi({ display_name: "Matteo", language: "en" });
     renderHome();
     expect(
-      await screen.findByRole("link", { name: "Browse cuts" }),
+      await screen.findByRole("button", { name: "Menu" }),
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
   });
@@ -65,15 +74,15 @@ describe("useLanguage", () => {
     initI18n("en");
     const { patched } = stubApi({ display_name: "Matteo", language: "en" });
     renderHome();
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     await userEvent.selectOptions(
       screen.getByRole("combobox", { name: "Language" }),
       "Italiano",
     );
-    expect(
-      await screen.findByRole("link", { name: "Sfoglia i tagli" }),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     expect(patched).toEqual([{ language: "it" }]);
   });
 
@@ -81,16 +90,14 @@ describe("useLanguage", () => {
     initI18n("en");
     stubApi({ display_name: "Matteo", language: "en" }, 500);
     renderHome();
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     await userEvent.selectOptions(
       screen.getByRole("combobox", { name: "Language" }),
       "Italiano",
     );
     await waitFor(() => {
-      expect(
-        screen.getByRole("link", { name: "Browse cuts" }),
-      ).toBeInTheDocument();
+      expect(headerLink("Browse cuts")).toBeInTheDocument();
     });
     expect(document.documentElement.lang).toBe("en");
   });
@@ -125,27 +132,25 @@ describe("useLanguage", () => {
         <RouterProvider router={router} />
       </AppProviders>,
     );
-    await screen.findByRole("link", { name: "Browse cuts" });
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
     await userEvent.selectOptions(
       screen.getByRole("combobox", { name: "Language" }),
       "Italiano",
     );
-    expect(
-      await screen.findByRole("link", { name: "Sfoglia i tagli" }),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     await act(() => client.invalidateQueries({ queryKey: ["me"] }));
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    expect(
-      screen.getByRole("link", { name: "Sfoglia i tagli" }),
-    ).toBeInTheDocument();
+    expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
     await act(async () => {
       finishPatch();
       await Promise.resolve();
     });
-    expect(
-      await screen.findByRole("link", { name: "Sfoglia i tagli" }),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     expect(document.documentElement.lang).toBe("it");
   });
 
@@ -154,9 +159,9 @@ describe("useLanguage", () => {
     localStorage.setItem("lsl.languageChoice", "it");
     stubApi({ display_name: "Matteo", language: "it" });
     renderHome();
-    expect(
-      await screen.findByRole("link", { name: "Sfoglia i tagli" }),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(headerLink("Sfoglia i tagli")).toBeInTheDocument();
+    });
     await waitFor(() => {
       expect(localStorage.getItem("lsl.languageChoice")).toBeNull();
     });
@@ -167,7 +172,7 @@ describe("useLanguage", () => {
     localStorage.setItem("lsl.languageChoice", "it");
     stubApi({ display_name: "Matteo", language: null });
     renderHome();
-    await screen.findByRole("link", { name: "Browse cuts" });
+    await screen.findByRole("button", { name: "Menu" });
     expect(localStorage.getItem("lsl.languageChoice")).toBe("it");
   });
 });

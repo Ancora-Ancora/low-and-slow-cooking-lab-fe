@@ -28,6 +28,7 @@
     "pwa-assets.config.ts",
     "pwa.test.ts",
     "claude-md.test.ts",
+    "breakpoint.test.ts",
     "ci-workflow.test.ts",
     "source-comments.test.ts"
   ]

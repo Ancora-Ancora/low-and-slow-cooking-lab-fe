@@ -3,10 +3,15 @@
     "title": "Low & Slow Cooking Lab"
   },
   "frame": {
-    "back": "Back"
+    "back": "Back",
+    "menu": "Menu",
+    "nav": {
+      "label": "Main",
+      "cooks": "My cooks",
+      "browse": "Browse cuts"
+    }
   },
   "account": {
-    "menu": "Account",
     "signOut": "Sign out",
     "signOutFailed": "Sign-out did not succeed. Please try again.",
     "units": {
@@ -114,7 +119,6 @@
         "method": "Method"
       },
       "noMatch": "No cooks match.",
-      "browse": "Browse cuts",
       "empty": "No cooks yet.",
       "newCook": "New cook",
       "error": "Something went wrong. Try again.",

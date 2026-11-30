@@ -3,10 +3,15 @@
     "title": "Low & Slow Cooking Lab"
   },
   "frame": {
-    "back": "Indietro"
+    "back": "Indietro",
+    "menu": "Menu",
+    "nav": {
+      "label": "Principale",
+      "cooks": "Le mie cotture",
+      "browse": "Sfoglia i tagli"
+    }
   },
   "account": {
-    "menu": "Account",
     "signOut": "Esci",
     "signOutFailed": "L'uscita non è riuscita. Riprova.",
     "units": {
@@ -114,7 +119,6 @@
         "method": "Metodo"
       },
       "noMatch": "Nessuna cottura corrisponde.",
-      "browse": "Sfoglia i tagli",
       "empty": "Ancora nessuna cottura.",
       "newCook": "Nuova cottura",
       "error": "Qualcosa è andato storto. Riprova.",
