@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { paramsLine } from "./paramsLine";
 
+const en = { locale: "en", core: "core" };
+
 const full = {
   cooking_temperature_c: 68,
   core_temperature_c: 60,
@@ -9,15 +11,15 @@ const full = {
 
 describe("paramsLine", () => {
   it("joins the three parameters", () => {
-    expect(paramsLine(full, "metric")).toBe("68° · core 60° · 36 h");
+    expect(paramsLine(full, "metric", en)).toBe("68 °C · core 60 °C · 36 h");
   });
 
   it("skips a missing value", () => {
-    expect(paramsLine({ ...full, core_temperature_c: null }, "metric")).toBe(
-      "68° · 36 h",
-    );
-    expect(paramsLine({ ...full, cooking_time_min: null }, "metric")).toBe(
-      "68° · core 60°",
+    expect(
+      paramsLine({ ...full, core_temperature_c: null }, "metric", en),
+    ).toBe("68 °C · 36 h");
+    expect(paramsLine({ ...full, cooking_time_min: null }, "metric", en)).toBe(
+      "68 °C · core 60 °C",
     );
   });
 
@@ -30,6 +32,7 @@ describe("paramsLine", () => {
           cooking_time_min: null,
         },
         "metric",
+        en,
       ),
     ).toBe("");
   });
@@ -39,7 +42,17 @@ describe("paramsLine", () => {
       paramsLine(
         { ...full, cooking_temperature_c: 107.22, cooking_time_min: 750 },
         "us",
+        en,
       ),
-    ).toBe("225° · core 140° · 12 h 30 min");
+    ).toBe("225 °F · core 140 °F · 12 h 30 min");
+  });
+
+  it("uses the translated label and number format", () => {
+    expect(
+      paramsLine({ ...full, cooking_temperature_c: 68.5 }, "metric", {
+        locale: "it",
+        core: "cuore",
+      }),
+    ).toBe("68,5 °C · cuore 60 °C · 36 h");
   });
 });

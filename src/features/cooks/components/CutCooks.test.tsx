@@ -123,7 +123,7 @@ describe("CutCooks", () => {
     expect(toggles[1]).toHaveAccessibleName(/^Cook 1/);
     expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
     expect(toggles[1]).toHaveAttribute("aria-expanded", "false");
-    expect(toggles[0]).toHaveTextContent("64° · core 60° · 24 h");
+    expect(toggles[0]).toHaveTextContent("64 °C · core 60 °C · 24 h");
     expect(toggles[0]).toHaveTextContent("Sous vide");
     expect(toggles[1]).toHaveTextContent("×3");
     const url = fetchMock.mock.calls
@@ -294,7 +294,15 @@ describe("CutCooks", () => {
     renderAt("/cuts/beef-italian-7");
     expect(
       await screen.findByRole("button", { name: /^Cook 1/ }),
-    ).toHaveTextContent("225°");
+    ).toHaveTextContent("225 °F");
+  });
+
+  it("shows temperatures in metric units", async () => {
+    stubApi([cookFixture({ cooking_temperature_c: 107.22 })]);
+    renderAt("/cuts/beef-italian-7");
+    expect(
+      await screen.findByRole("button", { name: /^Cook 1/ }),
+    ).toHaveTextContent("107.2 °C");
   });
 
   it("shows the cooking time in hours and minutes", async () => {
@@ -324,7 +332,7 @@ describe("CutCooks", () => {
     ]);
     renderAt("/cuts/beef-italian-7");
     const toggle = await screen.findByRole("button", { name: /^Cook 1/ });
-    expect(toggle).toHaveTextContent("68° · 36 h");
+    expect(toggle).toHaveTextContent("68 °C · 36 h");
     expect(toggle).not.toHaveTextContent("core");
   });
 });

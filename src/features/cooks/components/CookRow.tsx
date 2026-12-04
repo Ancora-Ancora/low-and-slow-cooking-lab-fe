@@ -134,7 +134,10 @@ export function CookRow({
           </span>
           <span className={styles.text}>
             <span className={styles.params}>
-              {paramsLine(cook, units, language)}
+              {paramsLine(cook, units, {
+                locale: language,
+                core: t("cooks.row.core"),
+              })}
             </span>
             <span className={styles.meta}>
               <span>{cook.method}</span>

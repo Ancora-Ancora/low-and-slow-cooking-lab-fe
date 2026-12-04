@@ -200,7 +200,8 @@
       "delete": "Elimina",
       "error": "Qualcosa è andato storto. Riprova.",
       "confirmDelete_one": "Eliminare la cottura {{number}} e la sua {{count}} sessione?",
-      "confirmDelete_other": "Eliminare la cottura {{number}} e le sue {{count}} sessioni?"
+      "confirmDelete_other": "Eliminare la cottura {{number}} e le sue {{count}} sessioni?",
+      "core": "cuore"
     }
   }
 }

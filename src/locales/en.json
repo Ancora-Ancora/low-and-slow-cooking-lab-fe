@@ -200,7 +200,8 @@
       "delete": "Delete",
       "error": "Something went wrong. Try again.",
       "confirmDelete_one": "Delete cook {{number}} and its {{count}} session?",
-      "confirmDelete_other": "Delete cook {{number}} and its {{count}} sessions?"
+      "confirmDelete_other": "Delete cook {{number}} and its {{count}} sessions?",
+      "core": "core"
     }
   }
 }
