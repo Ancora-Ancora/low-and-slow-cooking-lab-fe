@@ -299,6 +299,8 @@ describe("CookingFormPage", () => {
     await openForm(`/cooks/new?cut=${CUT.id}&from=c2`);
     expect(cooking()).toHaveValue(154);
     expect(core()).toHaveValue(140);
+    expect(cooking()).not.toHaveAttribute("data-changed");
+    expect(core()).not.toHaveAttribute("data-changed");
     await userEvent.click(
       screen.getByRole("button", { name: "Add session to cook 2" }),
     );
@@ -339,6 +341,30 @@ describe("CookingFormPage", () => {
     ).toBeInTheDocument();
     expect(core()).toHaveAttribute("data-changed", "true");
     expect(cooking()).not.toHaveAttribute("data-changed");
+  });
+
+  it("marks a really changed field in US units, and only that one", async () => {
+    stubApi({ me: meFixture({ units: "us" }) });
+    await openForm(`/cooks/new?cut=${CUT.id}&from=c2`);
+    await replace(core(), "120");
+    expect(core()).toHaveAttribute("data-changed", "true");
+    expect(cooking()).not.toHaveAttribute("data-changed");
+  });
+
+  it("a cancelled pick in US units leaves the untouched fields unmarked", async () => {
+    stubApi({ me: meFixture({ units: "us" }) });
+    const router = await openForm(`/cooks/new?cut=${CUT.id}&from=c2`);
+    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/animals"),
+    );
+    await act(() => router.navigate("/cooks/new"));
+    await screen.findByText("Brisket");
+    await screen.findByRole("status");
+    expect(cooking()).toHaveValue(154);
+    expect(cooking()).not.toHaveAttribute("data-changed");
+    expect(core()).not.toHaveAttribute("data-changed");
+    expect(outcome()).toHaveTextContent("Adds a session to cook 2");
   });
 
   it("shows temperatures in the user's units in the box", async () => {

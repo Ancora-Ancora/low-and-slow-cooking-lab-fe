@@ -171,11 +171,16 @@ function readParams(
 }
 
 /** The parameters of the starting cook that the inputs now differ in. */
-function changedFrom(cook: Cook | null, values: Values, units: Units) {
+function changedFrom(
+  cook: Cook | null,
+  values: Values,
+  started: Partial<Record<Temperature, Started>>,
+  units: Units,
+) {
   if (cook === null) return [];
   const typed = (field: Temperature) =>
     inRange(field, values[field], units)
-      ? valueToSend(field, values[field], undefined, units)
+      ? valueToSend(field, values[field], started[field], units)
       : null;
   const minutes = minutesOf(values);
   const outcome = cookingOutcome([cook], {
@@ -221,7 +226,7 @@ function CookingForm({ cut, cooks, from, draft }: CookingFormProps) {
 
   const params = readParams(values, started, units);
   const outcome: Outcome | null = params && cookingOutcome(cooks, params);
-  const changed = changedFrom(start, values, units);
+  const changed = changedFrom(start, values, started, units);
 
   let submitLabel = t("cooks.form.save");
   if (outcome?.kind === "session") {
