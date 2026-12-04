@@ -4,15 +4,16 @@ import type { Cook } from "../features/cooks/api";
 export function cookFixture(overrides: Partial<Cook> = {}): Cook {
   return {
     id: "c1",
+    number: 1,
     name: null,
     method: "Smoked",
     cooking_temperature_c: null,
     core_temperature_c: null,
     cooking_time_min: null,
-    weight_kg: null,
     rating: null,
     notes: null,
     favorite: false,
+    session_count: 1,
     last_cooked: "2026-11-15",
     created_at: "2026-11-15T10:00:00Z",
     updated_at: "2026-11-15T10:00:00Z",

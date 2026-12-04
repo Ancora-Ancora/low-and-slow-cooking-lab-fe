@@ -24,7 +24,6 @@ type Me = components["schemas"]["Me"];
 const MEASURES = [
   ["cooking_temperature_c", "cooks.field.cookingTemperature"],
   ["core_temperature_c", "cooks.field.coreTemperature"],
-  ["weight_kg", "cooks.field.weight"],
 ] as const satisfies readonly (readonly [MeasureField & keyof Cook, string])[];
 
 function CookView({ cook }: { cook: Cook }) {

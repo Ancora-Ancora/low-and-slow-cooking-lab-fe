@@ -21,11 +21,11 @@ import {
   type MeasureField,
   type Units,
 } from "../../../shared/units/units";
-import type { Cook, CookCreate, CookUpdate, CutDetail } from "../api";
+import type { Cook, CookingCreate, CookUpdate, CutDetail } from "../api";
 import {
   useCook,
   useCookFacets,
-  useCreateCook,
+  useRecordCooking,
   useCutForCook,
   useUpdateCook,
 } from "../hooks/useCooks";
@@ -93,7 +93,7 @@ const ERROR_FIELDS: readonly string[] = [
  */
 function prefill(cook: Cook | undefined, units: Units, today: string): Values {
   const measure = (field: MeasureField) => {
-    const stored = cook?.[field] ?? null;
+    const stored = field === "weight_kg" ? null : (cook?.[field] ?? null);
     return stored === null ? "" : String(toInput(field, stored, units));
   };
   const time = cook?.cooking_time_min ?? null;
@@ -149,24 +149,25 @@ function fieldsOf(values: Values, rating: number | null, units: Units) {
   };
 }
 
-/** A create sends every non-empty field, and no absent optional one. */
+/** A create records one cooking; its parameters are required (see `validate`). */
 function createBody(
   cut: CutDetail,
   values: Values,
   rating: number | null,
   units: Units,
-): CookCreate {
-  const body: CookCreate = {
-    cut_id: cut.id,
-    method: values.method.trim(),
-    last_cooked: values.last_cooked,
-  };
+): CookingCreate {
   const fields = fieldsOf(values, rating, units);
-  for (const [key, value] of Object.entries(fields)) {
-    if (value !== null && key !== "method") {
-      Object.assign(body, { [key]: value });
-    }
-  }
+  const body: CookingCreate = {
+    cut_id: cut.id,
+    method: fields.method,
+    cooking_temperature_c: fields.cooking_temperature_c!,
+    core_temperature_c: fields.core_temperature_c!,
+    cooking_time_min: fields.cooking_time_min!,
+    day: values.last_cooked,
+  };
+  if (fields.weight_kg !== null) body.weight_kg = fields.weight_kg;
+  if (fields.notes !== null) body.notes = fields.notes;
+  if (rating !== null) body.rating = rating;
   return body;
 }
 
@@ -189,14 +190,16 @@ function updateBody(
   if (cut.id !== cook.cut.id) body.cut_id = cut.id;
   if (changed("name")) body.name = fields.name;
   if (changed("method")) body.method = fields.method;
-  for (const [field] of MEASURES) {
-    if (changed(field)) body[field] = fields[field];
+  for (const field of [
+    "cooking_temperature_c",
+    "core_temperature_c",
+  ] as const) {
+    if (changed(field)) body[field] = fields[field] ?? undefined;
   }
   if (changed("hours") || changed("minutes")) {
-    body.cooking_time_min = fields.cooking_time_min;
+    body.cooking_time_min = fields.cooking_time_min ?? undefined;
   }
   if (changed("notes")) body.notes = fields.notes;
-  if (rating !== cook.rating) body.rating = rating;
   return body;
 }
 
@@ -262,7 +265,7 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
   const { t, i18n } = useTranslation();
   const me = useOutletContext<Me>();
   const navigate = useNavigate();
-  const create = useCreateCook();
+  const create = useRecordCooking();
   const update = useUpdateCook(cook?.id ?? "");
   const { data: facets } = useCookFacets();
   const id = useId();
@@ -301,7 +304,9 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
     for (const [field] of MEASURES) {
       const input = numberOf(values[field]);
       const [min, max] = rangeIn(field, units);
-      if (input !== null && !(input >= min && input <= max)) {
+      // A new cooking needs both temperatures; the weight stays optional.
+      const missing = !cook && input === null && field !== "weight_kg";
+      if (missing || (input !== null && !(input >= min && input <= max))) {
         found[field] = t("cooks.form.range", {
           min: number.format(min),
           max: number.format(max),
@@ -311,8 +316,9 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
     }
     const time = minutesOf(values);
     if (
-      time !== null &&
-      !(Number.isInteger(time) && time >= 1 && time <= MAX_TIME_MIN)
+      (!cook && time === null) ||
+      (time !== null &&
+        !(Number.isInteger(time) && time >= 1 && time <= MAX_TIME_MIN))
     ) {
       found.cooking_time_min = t("cooks.form.timeRange");
     }
@@ -329,11 +335,12 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
     setFailed(false);
     if (Object.keys(found).length > 0) return;
     try {
-      let saved = cook;
+      let saved: { id: string } | undefined = cook;
       if (!cook) {
-        saved = await create.mutateAsync(
+        const recorded = await create.mutateAsync(
           createBody(cut, values, rating, units),
         );
+        saved = recorded.cook;
       } else {
         const body = updateBody(cook, cut, initial, values, rating, units);
         if (Object.keys(body).length > 0) {
@@ -390,17 +397,19 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
           </div>
           <FieldError id={errorId("cut_id")} message={errors.cut_id} />
         </div>
-        <Field {...field("name")} label={t("cooks.form.name")}>
-          <input
-            id={`${id}-name`}
-            className={styles.input}
-            type="text"
-            maxLength={60}
-            value={values.name}
-            onChange={set("name")}
-            {...described("name")}
-          />
-        </Field>
+        {cook && (
+          <Field {...field("name")} label={t("cooks.form.name")}>
+            <input
+              id={`${id}-name`}
+              className={styles.input}
+              type="text"
+              maxLength={60}
+              value={values.name}
+              onChange={set("name")}
+              {...described("name")}
+            />
+          </Field>
+        )}
         <Field {...field("method")} label={t("cooks.field.method")}>
           <input
             id={`${id}-method`}
@@ -419,32 +428,35 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
             ))}
           </datalist>
         </Field>
-        {MEASURES.map(([name, label]) => {
-          const [min, max] = rangeIn(name, units);
-          return (
-            <Field
-              key={name}
-              {...field(name)}
-              label={t("cooks.form.withUnit", {
-                label: t(label),
-                unit: unitSymbol(name, units),
-              })}
-            >
-              <input
-                id={`${id}-${name}`}
-                className={styles.input}
-                type="number"
-                inputMode="decimal"
-                min={min}
-                max={max}
-                step={inputStep(name, units)}
-                value={values[name]}
-                onChange={set(name)}
-                {...described(name)}
-              />
-            </Field>
-          );
-        })}
+        {/* A cook has no weight and no rating: they belong to its sessions. */}
+        {MEASURES.filter(([name]) => !cook || name !== "weight_kg").map(
+          ([name, label]) => {
+            const [min, max] = rangeIn(name, units);
+            return (
+              <Field
+                key={name}
+                {...field(name)}
+                label={t("cooks.form.withUnit", {
+                  label: t(label),
+                  unit: unitSymbol(name, units),
+                })}
+              >
+                <input
+                  id={`${id}-${name}`}
+                  className={styles.input}
+                  type="number"
+                  inputMode="decimal"
+                  min={min}
+                  max={max}
+                  step={inputStep(name, units)}
+                  value={values[name]}
+                  onChange={set(name)}
+                  {...described(name)}
+                />
+              </Field>
+            );
+          },
+        )}
         <fieldset className={styles.time} {...described("cooking_time_min")}>
           <legend className={styles.label}>{t("cooks.field.time")}</legend>
           <div className={styles.timeInputs}>
@@ -491,8 +503,12 @@ function CookForm({ cook, cut, draft }: CookFormProps) {
             {...described("notes")}
           />
         </Field>
-        <RatingInput value={rating} onChange={setRating} />
-        <FieldError id={errorId("rating")} message={errors.rating} />
+        {!cook && (
+          <>
+            <RatingInput value={rating} onChange={setRating} />
+            <FieldError id={errorId("rating")} message={errors.rating} />
+          </>
+        )}
         {!cook && (
           <Field {...field("last_cooked")} label={t("cooks.field.lastCooked")}>
             <input

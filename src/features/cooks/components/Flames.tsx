@@ -12,9 +12,10 @@ export function Flame({ className }: { className?: string }) {
   );
 }
 
-/** A read-only rating of 1 to 5 flames. */
-export function Flames({ rating }: { rating: number }) {
+/** A read-only rating of 1 to 5 flames; a cook's average rating is rounded. */
+export function Flames({ rating: average }: { rating: number }) {
   const { t } = useTranslation();
+  const rating = Math.round(average);
   return (
     <span
       role="img"

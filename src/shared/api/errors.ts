@@ -11,6 +11,8 @@ export class ApiError extends Error {
   readonly errors?: ValidationErrorItem[];
   readonly existing?: ExistingRef;
   readonly cooksInUse?: number;
+  /** The cook an edit would duplicate (a `409`), from `same_cook_id` and `same_cook_number`. */
+  readonly sameCook?: { id: string; number: number };
 
   constructor(
     status: number,
@@ -20,6 +22,7 @@ export class ApiError extends Error {
       errors?: ValidationErrorItem[];
       existing?: ExistingRef;
       cooksInUse?: number;
+      sameCook?: { id: string; number: number };
     },
   ) {
     super(problem?.title ?? `HTTP ${status}`);
@@ -30,6 +33,7 @@ export class ApiError extends Error {
     this.errors = problem?.errors;
     this.existing = problem?.existing;
     this.cooksInUse = problem?.cooksInUse;
+    this.sameCook = problem?.sameCook;
   }
 }
 
@@ -52,6 +56,10 @@ export function toApiError(response: Response, body: unknown): ApiError {
     errors: body.errors ?? undefined,
     existing: body.existing ?? undefined,
     cooksInUse: body.cooks_in_use ?? undefined,
+    sameCook:
+      body.same_cook_id != null && body.same_cook_number != null
+        ? { id: body.same_cook_id, number: body.same_cook_number }
+        : undefined,
   });
 }
 

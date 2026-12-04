@@ -35,7 +35,7 @@ function stubApi(initial: Cook | null, me = meFixture()) {
       }
       return Promise.resolve(Response.json(cook));
     }
-    if (url.pathname === "/api/cooks/c1/cooked-again" && cook) {
+    if (url.pathname === "/api/cooks/cookings" && cook) {
       return request
         .clone()
         .json()
@@ -45,7 +45,10 @@ function stubApi(initial: Cook | null, me = meFixture()) {
             last_cooked: body.day,
             rating: body.rating ?? null,
           };
-          return Response.json(cook);
+          return Response.json(
+            { cook, session: {}, new_cook: false },
+            { status: 201 },
+          );
         });
     }
     return new Promise<Response>(() => {});
@@ -122,7 +125,6 @@ describe("CookPage", () => {
         name: "Sunday brisket",
         cooking_temperature_c: 107.22,
         core_temperature_c: 95,
-        weight_kg: 5.5,
         cooking_time_min: 750,
         notes: "Wrap at the stall",
         rating: 4,
@@ -134,7 +136,6 @@ describe("CookPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("107.2 °C")).toBeInTheDocument();
     expect(screen.getByText("95 °C")).toBeInTheDocument();
-    expect(screen.getByText("5.5 kg")).toBeInTheDocument();
     expect(screen.getByText("12 h 30 min")).toBeInTheDocument();
     expect(screen.getByText("Wrap at the stall")).toBeInTheDocument();
     expect(screen.getByText("Smoked")).toBeInTheDocument();
@@ -176,12 +177,11 @@ describe("CookPage", () => {
 
   it("shows US units in °F", async () => {
     stubApi(
-      cookFixture({ cooking_temperature_c: 107.22, weight_kg: 5.5 }),
+      cookFixture({ cooking_temperature_c: 107.22 }),
       meFixture({ units: "us" }),
     );
     renderAt("/cooks/c1");
     expect(await screen.findByText("225 °F")).toBeInTheDocument();
-    expect(screen.getByText("12.13 lb")).toBeInTheDocument();
   });
 
   it("reads a me without units as metric", async () => {
@@ -203,7 +203,10 @@ describe("CookPage", () => {
     const patch = fetchMock.mock.calls
       .map(([r]) => r)
       .find((r) => r.method === "PATCH")!;
-    expect(await patch.clone().json()).toEqual({ favorite: true });
+    expect(await patch.clone().json()).toEqual({
+      favorite: true,
+      merge: false,
+    });
     await vi.waitFor(() =>
       expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute(
         "aria-pressed",
@@ -248,7 +251,14 @@ describe("CookPage", () => {
       this.removeAttribute("open");
       this.dispatchEvent(new Event("close"));
     };
-    const fetchMock = stubApi(cookFixture({ last_cooked: "2026-01-02" }));
+    const fetchMock = stubApi(
+      cookFixture({
+        last_cooked: "2026-01-02",
+        cooking_temperature_c: 110,
+        core_temperature_c: 93,
+        cooking_time_min: 600,
+      }),
+    );
     renderAt("/cooks/c1");
     await userEvent.click(
       await screen.findByRole("button", { name: "Cooked again" }),
@@ -267,6 +277,11 @@ describe("CookPage", () => {
       .map(([r]) => r)
       .find((r) => r.method === "POST")!;
     expect(await post.clone().json()).toEqual({
+      cut_id: "beef-italian-7",
+      method: "Smoked",
+      cooking_temperature_c: 110,
+      core_temperature_c: 93,
+      cooking_time_min: 600,
       day: localToday(),
       rating: 4,
       notes: null,

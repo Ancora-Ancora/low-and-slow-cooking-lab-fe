@@ -7,22 +7,25 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
-  cookedAgain,
-  createCook,
   deleteCook,
+  deleteSession,
   getCook,
   getCookFacets,
   getCutForCook,
   listCooks,
+  recordCooking,
   setCookOrder,
   updateCook,
+  updateSession,
   type Cook,
-  type CookedAgain,
-  type CookCreate,
+  type CookDetail,
   type CookFacets,
   type CookListParams,
+  type CookingCreate,
   type CookUpdate,
   type CutDetail,
+  type SessionDeleted,
+  type SessionUpdate,
 } from "../api";
 import { ApiError } from "../../../shared/api/errors";
 import { orderIds } from "../reorder";
@@ -47,7 +50,7 @@ export function useCooks(params: CookListParams): UseQueryResult<Cook[]> {
   });
 }
 
-export function useCook(id: string): UseQueryResult<Cook> {
+export function useCook(id: string): UseQueryResult<CookDetail> {
   return useQuery({
     queryKey: [...COOKS_QUERY_KEY, "cook", id],
     queryFn: () => getCook(id),
@@ -72,10 +75,10 @@ export function useCutForCook(id: string | null): UseQueryResult<CutDetail> {
   });
 }
 
-export function useCreateCook() {
+export function useRecordCooking() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: CookCreate) => createCook(body),
+    mutationFn: (body: CookingCreate) => recordCooking(body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
   });
@@ -118,12 +121,37 @@ export function useDeleteCook(id: string, leave: () => void) {
   });
 }
 
-export function useCookedAgain(id: string) {
+export function useUpdateSession(cookId: string, sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: CookedAgain) => cookedAgain(id, body),
+    mutationFn: (body: SessionUpdate) => updateSession(cookId, sessionId, body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
+  });
+}
+
+/**
+ * Deletes one session. When it was the cook's last the cook went with it, and
+ * `leave` gets `cook_deleted` to pick where to go; the cook's own queries are
+ * dropped before the refresh then, so nothing refetches a 404.
+ */
+export function useDeleteSession(
+  cookId: string,
+  sessionId: string,
+  leave: (result: SessionDeleted) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => deleteSession(cookId, sessionId),
+    onSuccess: async (result) => {
+      if (result.cook_deleted) {
+        queryClient.removeQueries({
+          queryKey: [...COOKS_QUERY_KEY, "cook", cookId],
+        });
+      }
+      await queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY });
+      leave(result);
+    },
   });
 }
 

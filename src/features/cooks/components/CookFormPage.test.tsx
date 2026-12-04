@@ -64,7 +64,7 @@ function stubApi({
     if (pathname === `/api/catalog/cuts/${OTHER_CUT.id}`) {
       return Promise.resolve(Response.json(OTHER_CUT));
     }
-    if (pathname === "/api/cooks" && request.method === "POST") {
+    if (pathname === "/api/cooks/cookings" && request.method === "POST") {
       return request
         .clone()
         .json()
@@ -73,7 +73,10 @@ function stubApi({
             return Response.json(createBody, { status: createStatus });
           }
           current = cookFixture({ ...body, id: "c2" });
-          return Response.json(current, { status: 201 });
+          return Response.json(
+            { cook: current, session: {}, new_cook: true },
+            { status: 201 },
+          );
         });
     }
     if (pathname === "/api/cooks/c1" || pathname === "/api/cooks/c2") {
@@ -123,6 +126,13 @@ function suggestions(): string[] {
   return [...list.querySelectorAll("option")].map((o) => o.value);
 }
 
+/** The parameters a new cooking needs: the two temperatures and the time. */
+async function fillParameters() {
+  await userEvent.type(screen.getByLabelText(/^Cooking temperature/), "110");
+  await userEvent.type(screen.getByLabelText(/^Core temperature/), "93");
+  await userEvent.type(screen.getByLabelText("Hours"), "10");
+}
+
 const save = () =>
   userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -145,11 +155,15 @@ describe("CookFormPage", () => {
       screen.getByRole("combobox", { name: "Method" }),
       "Smoker",
     );
+    await fillParameters();
     await save();
     expect(await sentBody(fetchMock, "POST")).toEqual({
       cut_id: CUT.id,
       method: "Smoker",
-      last_cooked: "2026-11-19",
+      cooking_temperature_c: 110,
+      core_temperature_c: 93,
+      cooking_time_min: 600,
+      day: "2026-11-19",
     });
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/cooks/c2"),
@@ -171,7 +185,6 @@ describe("CookFormPage", () => {
     const fetchMock = stubApi();
     renderAt(`/cooks/new?cut=${CUT.id}`);
     await screen.findByText("Brisket");
-    await userEvent.type(screen.getByLabelText("Name"), "  Sunday brisket ");
     await userEvent.type(
       screen.getByRole("combobox", { name: "Method" }),
       "Smoker",
@@ -192,8 +205,7 @@ describe("CookFormPage", () => {
     expect(await sentBody(fetchMock, "POST")).toEqual({
       cut_id: CUT.id,
       method: "Smoker",
-      last_cooked: "2026-11-19",
-      name: "Sunday brisket",
+      day: "2026-11-19",
       cooking_temperature_c: 107.22,
       core_temperature_c: 95,
       weight_kg: 5.5,
@@ -349,7 +361,7 @@ describe("CookFormPage", () => {
 
   it("fills what an older draft lacks from the cook", async () => {
     const fetchMock = stubApi({
-      cook: cookFixture({ notes: "Wrapped at 70", weight_kg: 2.5 }),
+      cook: cookFixture({ notes: "Wrapped at 70" }),
     });
     // An older draft shape: some inputs are missing.
     saveDraft(draftKey("c1"), {
@@ -365,10 +377,12 @@ describe("CookFormPage", () => {
     expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
       "Wrapped at 70",
     );
-    expect(screen.getByLabelText("Weight (kg)")).toHaveValue(2.5);
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
     await save();
-    expect(await sentBody(fetchMock, "PATCH")).toEqual({ method: "Grill" });
+    expect(await sentBody(fetchMock, "PATCH")).toEqual({
+      method: "Grill",
+      merge: false,
+    });
   });
 
   it("test starter list with no cooks", async () => {
@@ -416,6 +430,8 @@ describe("CookFormPage", () => {
     const temperature = screen.getByLabelText("Cooking temperature (°F)");
     expect(temperature).toHaveAttribute("step", "1");
     await userEvent.type(temperature, "225");
+    await userEvent.type(screen.getByLabelText("Core temperature (°F)"), "200");
+    await userEvent.type(screen.getByLabelText("Hours"), "10");
     await save();
     expect(await sentBody(fetchMock, "POST")).toMatchObject({
       cooking_temperature_c: 107.22,
@@ -475,6 +491,7 @@ describe("CookFormPage", () => {
       screen.getByRole("combobox", { name: "Method" }),
       "Smoker",
     );
+    await fillParameters();
     await save();
     const message = await screen.findByText("Method has control characters");
     expect(
@@ -498,7 +515,7 @@ describe("CookFormPage", () => {
 
   it("test_edit_unchanged_keeps_values (metric)", async () => {
     const fetchMock = stubApi({
-      cook: cookFixture({ cooking_temperature_c: 107.22, weight_kg: 2.5 }),
+      cook: cookFixture({ cooking_temperature_c: 107.22 }),
     });
     const router = renderAt("/cooks/c1/edit");
     expect(
@@ -514,14 +531,13 @@ describe("CookFormPage", () => {
 
   it("test_edit_unchanged_keeps_values (US)", async () => {
     const fetchMock = stubApi({
-      cook: cookFixture({ cooking_temperature_c: 107.22, weight_kg: 2.5 }),
+      cook: cookFixture({ cooking_temperature_c: 107.22 }),
       me: meFixture({ units: "us" }),
     });
     const router = renderAt("/cooks/c1/edit");
     expect(
       await screen.findByLabelText("Cooking temperature (°F)"),
     ).toHaveValue(225);
-    expect(screen.getByLabelText("Weight (lb)")).toHaveValue(5.51);
     await save();
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/cooks/c1"),
@@ -533,7 +549,7 @@ describe("CookFormPage", () => {
 
   it("test edit sends only the changed fields", async () => {
     const fetchMock = stubApi({
-      cook: cookFixture({ cooking_temperature_c: 107.22, weight_kg: 2.5 }),
+      cook: cookFixture({ cooking_temperature_c: 107.22 }),
     });
     renderAt("/cooks/c1/edit");
     const method = await screen.findByRole("combobox", { name: "Method" });
@@ -544,37 +560,31 @@ describe("CookFormPage", () => {
     expect(await sentBody(fetchMock, "PATCH")).toEqual({
       method: "Kamado",
       cooking_time_min: 45,
+      merge: false,
     });
   });
 
-  it("test_empty_numbers_send_null", async () => {
+  it("test an emptied name and notes are sent as null", async () => {
     const fetchMock = stubApi({
-      cook: cookFixture({ weight_kg: 2.5, cooking_time_min: 90, rating: 3 }),
+      cook: cookFixture({ name: "Sunday", notes: "Wrap at the stall" }),
     });
     renderAt("/cooks/c1/edit");
-    await userEvent.clear(await screen.findByLabelText("Weight (kg)"));
-    await userEvent.clear(screen.getByLabelText("Hours"));
-    await userEvent.clear(screen.getByLabelText("Minutes"));
-    await userEvent.click(screen.getByRole("radio", { name: "No rating" }));
+    await userEvent.clear(await screen.findByLabelText("Name"));
+    await userEvent.clear(screen.getByLabelText("Notes"));
     await save();
     expect(await sentBody(fetchMock, "PATCH")).toEqual({
-      weight_kg: null,
-      cooking_time_min: null,
-      rating: null,
+      name: null,
+      notes: null,
+      merge: false,
     });
   });
 
-  it("test a US user's changed weight is stored in kg", async () => {
-    const fetchMock = stubApi({
-      cook: cookFixture({ cooking_temperature_c: 107.22, weight_kg: 2.5 }),
-      me: meFixture({ units: "us" }),
-    });
+  it("test a cook's edit form has no weight and no rating", async () => {
+    stubApi();
     renderAt("/cooks/c1/edit");
-    const weight = await screen.findByLabelText("Weight (lb)");
-    await userEvent.clear(weight);
-    await userEvent.type(weight, "6");
-    await save();
-    expect(await sentBody(fetchMock, "PATCH")).toEqual({ weight_kg: 2.722 });
+    await screen.findByRole("combobox", { name: "Method" });
+    expect(screen.queryByLabelText(/^Weight/)).toBeNull();
+    expect(screen.queryByRole("radio", { name: "No rating" })).toBeNull();
   });
 
   it("test ?cut= overrides the cook's cut on edit", async () => {
@@ -584,6 +594,7 @@ describe("CookFormPage", () => {
     await save();
     expect(await sentBody(fetchMock, "PATCH")).toEqual({
       cut_id: OTHER_CUT.id,
+      merge: false,
     });
   });
 });

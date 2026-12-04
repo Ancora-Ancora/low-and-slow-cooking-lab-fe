@@ -167,8 +167,24 @@ export interface paths {
         /** List the user's cooks */
         get: operations["list_cooks_api_cooks_get"];
         put?: never;
-        /** Create a cook */
-        post: operations["create_cook_api_cooks_post"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cooks/cookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a cooking */
+        post: operations["record_cooking_api_cooks_cookings_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -228,7 +244,7 @@ export interface paths {
         patch: operations["update_cook_api_cooks__cook_id__patch"];
         trace?: never;
     };
-    "/api/cooks/{cook_id}/cooked-again": {
+    "/api/cooks/{cook_id}/sessions/{session_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -237,12 +253,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log that the cook was made again */
-        post: operations["cooked_again_api_cooks__cook_id__cooked_again_post"];
-        delete?: never;
+        post?: never;
+        /** Delete a cooking session (the cook's last one deletes the cook) */
+        delete: operations["delete_session_api_cooks__cook_id__sessions__session_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit a cooking session */
+        patch: operations["update_session_api_cooks__cook_id__sessions__session_id__patch"];
         trace?: never;
     };
     "/api/health": {
@@ -338,6 +355,7 @@ export interface components {
             /**
              * Last Cooked
              * Format: date
+             * @description The latest session day.
              */
             last_cooked: string;
             /** Method */
@@ -346,41 +364,70 @@ export interface components {
             name: string | null;
             /** Notes */
             notes: string | null;
-            /** Rating */
+            /** Number */
+            number: number;
+            /**
+             * Rating
+             * @description Average of the rated sessions, unrounded.
+             */
             rating: number | null;
+            /** Session Count */
+            session_count: number;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
-            /** Weight Kg */
-            weight_kg: number | null;
         };
-        /** CookCreate */
-        CookCreate: {
+        /** CookDetail */
+        CookDetail: {
             /** Cooking Temperature C */
-            cooking_temperature_c?: number | null;
+            cooking_temperature_c: number | null;
             /** Cooking Time Min */
-            cooking_time_min?: number | null;
+            cooking_time_min: number | null;
             /** Core Temperature C */
-            core_temperature_c?: number | null;
-            /** Cut Id */
-            cut_id: string;
+            core_temperature_c: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            cut: components["schemas"]["CutDetail"];
+            /** Favorite */
+            favorite: boolean;
+            /** Id */
+            id: string;
             /**
              * Last Cooked
              * Format: date
+             * @description The latest session day.
              */
             last_cooked: string;
             /** Method */
             method: string;
             /** Name */
-            name?: string | null;
+            name: string | null;
             /** Notes */
-            notes?: string | null;
-            /** Rating */
-            rating?: number | null;
-            /** Weight Kg */
-            weight_kg?: number | null;
+            notes: string | null;
+            /** Number */
+            number: number;
+            /**
+             * Rating
+             * @description Average of the rated sessions, unrounded.
+             */
+            rating: number | null;
+            /** Session Count */
+            session_count: number;
+            /**
+             * Sessions
+             * @description Latest day first, then latest written.
+             */
+            sessions: components["schemas"]["CookingSession"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * CookFacets
@@ -402,23 +449,52 @@ export interface components {
         };
         /**
          * CookUpdate
-         * @description Only the fields sent are applied; `null` clears an optional one.
+         * @description Only the fields sent are applied; `null` clears the name or the notes.
          */
         CookUpdate: {
             /** Cooking Temperature C */
-            cooking_temperature_c?: number | null;
+            cooking_temperature_c?: number;
             /** Cooking Time Min */
-            cooking_time_min?: number | null;
+            cooking_time_min?: number;
             /** Core Temperature C */
-            core_temperature_c?: number | null;
+            core_temperature_c?: number;
             /** Cut Id */
             cut_id?: string;
             /** Favorite */
             favorite?: boolean;
+            /**
+             * Merge
+             * @description When the edit gives the cook the identity of another cook, merge into it instead of answering 409.
+             * @default false
+             */
+            merge: boolean;
             /** Method */
             method?: string;
             /** Name */
             name?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * CookingCreate
+         * @description One cooking: it goes to the cook with the same cut, method and parameters.
+         */
+        CookingCreate: {
+            /** Cooking Temperature C */
+            cooking_temperature_c: number;
+            /** Cooking Time Min */
+            cooking_time_min: number;
+            /** Core Temperature C */
+            core_temperature_c: number;
+            /** Cut Id */
+            cut_id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Method */
+            method: string;
             /** Notes */
             notes?: string | null;
             /** Rating */
@@ -426,26 +502,31 @@ export interface components {
             /** Weight Kg */
             weight_kg?: number | null;
         };
-        /**
-         * CookedAgain
-         * @description Log another cooking day; `rating` and `notes` sent as null are cleared, absent ones are kept.
-         */
-        CookedAgain: {
+        /** CookingSession */
+        CookingSession: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Day
              * Format: date
              */
             day: string;
+            /** Id */
+            id: string;
+            /** Notes */
+            notes: string | null;
+            /** Rating */
+            rating: number | null;
             /**
-             * Notes
-             * @description Sent as null, the notes are cleared; absent, they are kept.
+             * Updated At
+             * Format: date-time
              */
-            notes?: string | null;
-            /**
-             * Rating
-             * @description Sent as null, the rating is cleared; absent, it is kept.
-             */
-            rating?: number | null;
+            updated_at: string;
+            /** Weight Kg */
+            weight_kg: number | null;
         };
         /** Cut */
         Cut: {
@@ -557,6 +638,10 @@ export interface components {
             /** Errors */
             errors?: components["schemas"]["ValidationErrorItem"][] | null;
             existing?: components["schemas"]["ExistingRef"] | null;
+            /** Same Cook Id */
+            same_cook_id?: string | null;
+            /** Same Cook Number */
+            same_cook_number?: number | null;
             /** Status */
             status: number;
             /** Title */
@@ -567,6 +652,13 @@ export interface components {
              */
             type: string;
         };
+        /** Recorded */
+        Recorded: {
+            cook: components["schemas"]["Cook"];
+            /** New Cook */
+            new_cook: boolean;
+            session: components["schemas"]["CookingSession"];
+        };
         /** SearchResult */
         SearchResult: {
             /** Animals */
@@ -575,6 +667,31 @@ export interface components {
             cuts: components["schemas"]["CutDetail"][];
             /** Exact */
             exact: boolean;
+        };
+        /** SessionDeleted */
+        SessionDeleted: {
+            /**
+             * Cook Deleted
+             * @description True when the deleted session was the cook's last: the cook went with it.
+             */
+            cook_deleted: boolean;
+        };
+        /**
+         * SessionUpdate
+         * @description Only the fields sent are applied; `null` clears the weight, the rating or the notes.
+         */
+        SessionUpdate: {
+            /**
+             * Day
+             * Format: date
+             */
+            day?: string;
+            /** Notes */
+            notes?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
         };
         /** Style */
         Style: {
@@ -1429,7 +1546,7 @@ export interface operations {
             };
         };
     };
-    create_cook_api_cooks_post: {
+    record_cooking_api_cooks_cookings_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1438,7 +1555,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CookCreate"];
+                "application/json": components["schemas"]["CookingCreate"];
             };
         };
         responses: {
@@ -1448,7 +1565,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cook"];
+                    "application/json": components["schemas"]["Recorded"];
                 };
             };
             /** @description Sign-in required */
@@ -1602,7 +1719,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cook"];
+                    "application/json": components["schemas"]["CookDetail"];
                 };
             };
             /** @description Sign-in required */
@@ -1741,6 +1858,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Another cook has this identity */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Validation error */
             422: {
                 headers: {
@@ -1761,20 +1887,17 @@ export interface operations {
             };
         };
     };
-    cooked_again_api_cooks__cook_id__cooked_again_post: {
+    delete_session_api_cooks__cook_id__sessions__session_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 cook_id: string;
+                session_id: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CookedAgain"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -1782,7 +1905,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cook"];
+                    "application/json": components["schemas"]["SessionDeleted"];
                 };
             };
             /** @description Sign-in required */
@@ -1794,7 +1917,70 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not found (or another user's cook) */
+            /** @description Not found (or not a session of the user's cook) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    update_session_api_cooks__cook_id__sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cook_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookingSession"];
+                };
+            };
+            /** @description Sign-in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found (or not a session of the user's cook) */
             404: {
                 headers: {
                     [name: string]: unknown;

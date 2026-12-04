@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Cook } from "../api";
-import { useCookedAgain } from "../hooks/useCooks";
+import { useRecordCooking } from "../hooks/useCooks";
 import { localToday } from "../localDay";
 import { RatingInput } from "./RatingInput";
 import styles from "./CookedAgainDialog.module.css";
@@ -19,16 +19,28 @@ function AgainForm({
 }: Pick<CookedAgainDialogProps, "cook" | "onClose">) {
   const { t } = useTranslation();
   const id = useId();
-  const again = useCookedAgain(cook.id);
+  const again = useRecordCooking();
   const [today] = useState(localToday);
   const [day, setDay] = useState(today);
-  const [rating, setRating] = useState(cook.rating);
+  const [rating, setRating] = useState<number | null>(
+    cook.rating === null ? null : Math.round(cook.rating),
+  );
   const [notes, setNotes] = useState(cook.notes ?? "");
 
   function confirm(event: FormEvent) {
     event.preventDefault();
     again.mutate(
-      { day, rating, notes: notes.trim() === "" ? null : notes },
+      {
+        cut_id: cook.cut.id,
+        method: cook.method,
+        // A cook's parameters are all set once it has a session.
+        cooking_temperature_c: cook.cooking_temperature_c!,
+        core_temperature_c: cook.core_temperature_c!,
+        cooking_time_min: cook.cooking_time_min!,
+        day,
+        rating,
+        notes: notes.trim() === "" ? null : notes,
+      },
       { onSuccess: onClose },
     );
   }
