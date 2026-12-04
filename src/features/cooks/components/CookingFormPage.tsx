@@ -11,11 +11,9 @@ import { localName } from "../../../shared/catalog/localName";
 import { pickCutHref } from "../../../shared/catalog/pick";
 import {
   rangeIn,
-  toInput,
   unitSymbol,
   unitsOf,
   type MeasureField,
-  type Units,
 } from "../../../shared/units/units";
 import type { Cook, CookingCreate, CutDetail } from "../api";
 import {
@@ -26,17 +24,20 @@ import {
   type FormDraft,
   type Values,
 } from "../formDraft";
-import {
-  minutesOf,
-  numberOf,
-  serverErrors,
-  timeTexts,
-  validMinutes,
-} from "../formValues";
+import { numberOf, serverErrors, timeTexts } from "../formValues";
 import { useCooks, useCutForCook, useRecordCooking } from "../hooks/useCooks";
 import { localToday } from "../localDay";
-import { cookingOutcome, type Outcome, type Params } from "../outcome";
-import { valueToSend, type Started } from "../storedValue";
+import { cookingOutcome, type Outcome } from "../outcome";
+import {
+  changedFrom,
+  inRange,
+  readParams,
+  startedOf,
+  validateParams,
+  type StartedTemperatures,
+  type Temperature,
+} from "../paramsForm";
+import { valueToSend } from "../storedValue";
 import { OutcomeBox } from "./OutcomeBox";
 import {
   FieldError,
@@ -48,13 +49,6 @@ import { RatingInput } from "./RatingInput";
 import styles from "./CookingFormPage.module.css";
 
 type Me = components["schemas"]["Me"];
-type Temperature = "cooking_temperature_c" | "core_temperature_c";
-
-const TEMPERATURES: readonly Temperature[] = [
-  "cooking_temperature_c",
-  "core_temperature_c",
-];
-
 /** The fields a message can be shown under (the be's `loc` names). */
 type ErrorField =
   | "cut_id"
@@ -97,25 +91,10 @@ function startingCook(
   );
 }
 
-/** What each numeric field started with: its text and the stored value. */
-function startedOf(
-  cook: Cook | null,
-  units: Units,
-): Partial<Record<Temperature, Started>> {
-  const started: Partial<Record<Temperature, Started>> = {};
-  for (const field of TEMPERATURES) {
-    const stored = cook?.[field] ?? null;
-    if (stored !== null) {
-      started[field] = { text: String(toInput(field, stored, units)), stored };
-    }
-  }
-  return started;
-}
-
 /** The inputs' starting strings: the cook's parameters, the rest empty. */
 function startValues(
   cook: Cook | null,
-  started: Partial<Record<Temperature, Started>>,
+  started: StartedTemperatures,
   today: string,
 ): Values {
   return {
@@ -128,68 +107,6 @@ function startValues(
     notes: "",
     last_cooked: today,
   };
-}
-
-/** Whether a text is a number inside the field's range in the user's units. */
-function inRange(field: MeasureField, text: string, units: Units): boolean {
-  const input = numberOf(text);
-  const [min, max] = rangeIn(field, units);
-  return input !== null && input >= min && input <= max;
-}
-
-/** The parameters the inputs hold, `null` until they are all valid. */
-function readParams(
-  values: Values,
-  started: Partial<Record<Temperature, Started>>,
-  units: Units,
-): Params | null {
-  const method = values.method.trim();
-  const minutes = minutesOf(values);
-  if (
-    method === "" ||
-    !validMinutes(minutes) ||
-    !TEMPERATURES.every((field) => inRange(field, values[field], units))
-  ) {
-    return null;
-  }
-  return {
-    method,
-    cookingC: valueToSend(
-      "cooking_temperature_c",
-      values.cooking_temperature_c,
-      started.cooking_temperature_c,
-      units,
-    ),
-    coreC: valueToSend(
-      "core_temperature_c",
-      values.core_temperature_c,
-      started.core_temperature_c,
-      units,
-    ),
-    minutes,
-  };
-}
-
-/** The parameters of the starting cook that the inputs now differ in. */
-function changedFrom(
-  cook: Cook | null,
-  values: Values,
-  started: Partial<Record<Temperature, Started>>,
-  units: Units,
-) {
-  if (cook === null) return [];
-  const typed = (field: Temperature) =>
-    inRange(field, values[field], units)
-      ? valueToSend(field, values[field], started[field], units)
-      : null;
-  const minutes = minutesOf(values);
-  const outcome = cookingOutcome([cook], {
-    method: values.method.trim(),
-    cookingC: typed("cooking_temperature_c"),
-    coreC: typed("core_temperature_c"),
-    minutes: validMinutes(minutes) ? minutes : null,
-  });
-  return outcome.kind === "cook" ? outcome.differs : [];
 }
 
 interface CookingFormProps {
@@ -250,24 +167,7 @@ function CookingForm({ cut, cooks, from, draft }: CookingFormProps) {
   }
 
   function validate(): Errors {
-    const found: Errors = {};
-    if (values.method.trim() === "") {
-      found.method = t("cooks.form.methodRequired");
-    }
-    const labels = {
-      cooking_temperature_c: t("cooks.field.cookingTemperature"),
-      core_temperature_c: t("cooks.field.coreTemperature"),
-    };
-    for (const field of TEMPERATURES) {
-      if (numberOf(values[field]) === null) {
-        found[field] = t("cooks.form.required", { label: labels[field] });
-      } else if (!inRange(field, values[field], units)) {
-        found[field] = range(field);
-      }
-    }
-    if (!validMinutes(minutesOf(values))) {
-      found.cooking_time_min = t("cooks.form.timeRange");
-    }
+    const found: Errors = validateParams(values, units, t, language);
     if (
       numberOf(values.weight_kg) !== null &&
       !inRange("weight_kg", values.weight_kg, units)

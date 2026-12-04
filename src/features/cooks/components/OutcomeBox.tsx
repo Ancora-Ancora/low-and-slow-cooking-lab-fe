@@ -16,6 +16,11 @@ interface OutcomeBoxProps {
   params: Params | null;
   cutName: string;
   units: Units;
+  /**
+   * The edit form's variant: it only says when saving joins another cook, and
+   * shows nothing for a plain edit.
+   */
+  edit?: boolean;
 }
 
 const TEMPERATURE: Partial<Record<ParamKey, MeasureField>> = {
@@ -48,15 +53,33 @@ function temperaturePair(
   return [none, none];
 }
 
+/** Saving an edit would give the cook the parameters of cook `number`. */
+export function JoinBox({ number }: { number: number }) {
+  const { t } = useTranslation();
+  return (
+    <div className={`${styles.box} ${styles.created}`} role="status">
+      <strong>{t("cooks.outcome.joins", { number })}</strong>
+      <p>{t("cooks.outcome.joinsDetail", { number })}</p>
+    </div>
+  );
+}
+
 /** What saving would do: add a session to a cook, or create a new one. */
 export function OutcomeBox({
   outcome,
   params,
   cutName,
   units,
+  edit = false,
 }: OutcomeBoxProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+
+  if (edit) {
+    return outcome?.kind === "session" ? (
+      <JoinBox number={outcome.cook.number} />
+    ) : null;
+  }
 
   if (outcome === null || params === null) {
     return (
