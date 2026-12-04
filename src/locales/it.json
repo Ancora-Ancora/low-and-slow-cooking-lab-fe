@@ -179,7 +179,17 @@
       "timeRange": "Inserisci un tempo da 1 minuto a 336 ore.",
       "error": "Qualcosa è andato storto. Riprova.",
       "noRating": "Nessuna valutazione",
-      "dayInvalid": "Inserisci un giorno non successivo a oggi."
+      "dayInvalid": "Inserisci un giorno non successivo a oggi.",
+      "cookingShort": "Cottura",
+      "coreShort": "Cuore",
+      "timeShort": "Tempo",
+      "required": "{{label}} è obbligatoria.",
+      "addSession": "Aggiungi una sessione alla cottura {{number}}",
+      "createCook": "Crea la cottura {{number}}",
+      "day": "Giorno",
+      "sessionGroup": "Questa volta",
+      "hoursUnit": "h",
+      "minutesUnit": "min"
     },
     "methods": {
       "starter": {
@@ -202,6 +212,21 @@
       "confirmDelete_one": "Eliminare la cottura {{number}} e la sua {{count}} sessione?",
       "confirmDelete_other": "Eliminare la cottura {{number}} e le sue {{count}} sessioni?",
       "core": "cuore"
+    },
+    "outcome": {
+      "incomplete": "Inserisci il metodo e i tre parametri.",
+      "session": "Aggiunge una sessione alla cottura {{number}}",
+      "sessionDetail": "{{cut}} · {{method}} · {{params}}: sessione {{count}}.",
+      "cook": "Crea la cottura {{number}}",
+      "differs": "Differisce dalla cottura {{number}} per {{changes}}.",
+      "change": "{{what}} ({{now}} invece di {{was}})",
+      "none": "nessuno",
+      "what": {
+        "method": "il metodo",
+        "cookingC": "la temperatura di cottura",
+        "coreC": "la temperatura al cuore",
+        "minutes": "il tempo"
+      }
     }
   }
 }

@@ -179,7 +179,17 @@
       "timeRange": "Enter a time from 1 minute to 336 hours.",
       "error": "Something went wrong. Try again.",
       "noRating": "No rating",
-      "dayInvalid": "Enter a day no later than today."
+      "dayInvalid": "Enter a day no later than today.",
+      "cookingShort": "Cooking",
+      "coreShort": "Core",
+      "timeShort": "Time",
+      "required": "{{label}} is required.",
+      "addSession": "Add session to cook {{number}}",
+      "createCook": "Create cook {{number}}",
+      "day": "Day",
+      "sessionGroup": "This time",
+      "hoursUnit": "h",
+      "minutesUnit": "min"
     },
     "methods": {
       "starter": {
@@ -202,6 +212,21 @@
       "confirmDelete_one": "Delete cook {{number}} and its {{count}} session?",
       "confirmDelete_other": "Delete cook {{number}} and its {{count}} sessions?",
       "core": "core"
+    },
+    "outcome": {
+      "incomplete": "Fill in the method and the three parameters.",
+      "session": "Adds a session to cook {{number}}",
+      "sessionDetail": "{{cut}} · {{method}} · {{params}}: session {{count}}.",
+      "cook": "Creates cook {{number}}",
+      "differs": "Differs from cook {{number}} in {{changes}}.",
+      "change": "{{what}} ({{now}} instead of {{was}})",
+      "none": "none",
+      "what": {
+        "method": "the method",
+        "cookingC": "the cooking temperature",
+        "coreC": "the core temperature",
+        "minutes": "the time"
+      }
     }
   }
 }

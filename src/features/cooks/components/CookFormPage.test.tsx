@@ -35,8 +35,8 @@ type Stub = {
   me?: ReturnType<typeof meFixture>;
   methods?: string[];
   facetsFail?: boolean;
-  createStatus?: number;
-  createBody?: object;
+  patchStatus?: number;
+  patchBody?: object;
 };
 
 function stubApi({
@@ -44,8 +44,8 @@ function stubApi({
   me = meFixture(),
   methods = [],
   facetsFail = false,
-  createStatus = 201,
-  createBody,
+  patchStatus = 200,
+  patchBody,
 }: Stub = {}) {
   let current = cook;
   const fetchMock = vi.fn((request: Request) => {
@@ -64,22 +64,12 @@ function stubApi({
     if (pathname === `/api/catalog/cuts/${OTHER_CUT.id}`) {
       return Promise.resolve(Response.json(OTHER_CUT));
     }
-    if (pathname === "/api/cooks/cookings" && request.method === "POST") {
-      return request
-        .clone()
-        .json()
-        .then((body: object) => {
-          if (createStatus !== 201) {
-            return Response.json(createBody, { status: createStatus });
-          }
-          current = cookFixture({ ...body, id: "c2" });
-          return Response.json(
-            { cook: current, session: {}, new_cook: true },
-            { status: 201 },
-          );
-        });
-    }
     if (pathname === "/api/cooks/c1" || pathname === "/api/cooks/c2") {
+      if (request.method === "PATCH" && patchStatus !== 200) {
+        return Promise.resolve(
+          Response.json(patchBody, { status: patchStatus }),
+        );
+      }
       if (request.method === "PATCH") {
         return request
           .clone()
@@ -126,13 +116,6 @@ function suggestions(): string[] {
   return [...list.querySelectorAll("option")].map((o) => o.value);
 }
 
-/** The parameters a new cooking needs: the two temperatures and the time. */
-async function fillParameters() {
-  await userEvent.type(screen.getByLabelText(/^Cooking temperature/), "110");
-  await userEvent.type(screen.getByLabelText(/^Core temperature/), "93");
-  await userEvent.type(screen.getByLabelText("Hours"), "10");
-}
-
 const save = () =>
   userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -147,122 +130,14 @@ describe("CookFormPage", () => {
     sessionStorage.clear();
   });
 
-  it("test save a new cook", async () => {
-    const fetchMock = stubApi();
-    const router = renderAt(`/cooks/new?cut=${CUT.id}`);
-    expect(await screen.findByText("Brisket")).toBeInTheDocument();
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Method" }),
-      "Smoker",
-    );
-    await fillParameters();
-    await save();
-    expect(await sentBody(fetchMock, "POST")).toEqual({
-      cut_id: CUT.id,
-      method: "Smoker",
-      cooking_temperature_c: 110,
-      core_temperature_c: 93,
-      cooking_time_min: 600,
-      day: "2026-11-19",
-    });
-    await vi.waitFor(() =>
-      expect(router.state.location.pathname).toBe("/cooks/c2"),
-    );
-    expect(
-      await screen.findByRole("button", { name: "Favorite" }),
-    ).toBeInTheDocument();
-  });
-
-  it("test the last cooked day defaults to local today and cannot be later", async () => {
-    stubApi();
-    renderAt(`/cooks/new?cut=${CUT.id}`);
-    const day = await screen.findByLabelText("Last cooked");
-    expect(day).toHaveValue("2026-11-19");
-    expect(day).toHaveAttribute("max", "2026-11-19");
-  });
-
-  it("test a new cook with every field", async () => {
-    const fetchMock = stubApi();
-    renderAt(`/cooks/new?cut=${CUT.id}`);
-    await screen.findByText("Brisket");
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Method" }),
-      "Smoker",
-    );
-    await userEvent.type(
-      screen.getByLabelText("Cooking temperature (°C)"),
-      "107.22",
-    );
-    await userEvent.type(screen.getByLabelText("Core temperature (°C)"), "95");
-    await userEvent.type(screen.getByLabelText("Weight (kg)"), "5.5");
-    await userEvent.type(screen.getByLabelText("Hours"), "12");
-    await userEvent.type(screen.getByLabelText("Minutes"), "30");
-    await userEvent.type(screen.getByLabelText("Notes"), "Wrap at the stall");
-    await userEvent.click(
-      screen.getByRole("radio", { name: "Rating: 4 of 5" }),
-    );
-    await save();
-    expect(await sentBody(fetchMock, "POST")).toEqual({
-      cut_id: CUT.id,
-      method: "Smoker",
-      day: "2026-11-19",
-      cooking_temperature_c: 107.22,
-      core_temperature_c: 95,
-      weight_kg: 5.5,
-      cooking_time_min: 750,
-      notes: "Wrap at the stall",
-      rating: 4,
-    });
-  });
-
   it("test empty method shows a message and sends nothing", async () => {
     const fetchMock = stubApi();
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Method" }),
-      "   ",
-    );
+    await userEvent.clear(screen.getByRole("combobox", { name: "Method" }));
     await save();
     expect(screen.getByText("Enter the method.")).toBeInTheDocument();
-    expect(requests(fetchMock, "POST")).toHaveLength(0);
-  });
-
-  it("test a new cook without a cut links to the cut picker", async () => {
-    stubApi();
-    renderAt("/cooks/new");
-    expect(
-      await screen.findByRole("link", { name: "Choose a cut" }),
-    ).toHaveAttribute("href", "/animals?pick=cook");
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-  });
-
-  it("test change cut links to the picker for a new cook", async () => {
-    stubApi();
-    renderAt(`/cooks/new?cut=${CUT.id}`);
-    expect(
-      await screen.findByRole("link", { name: "Change cut" }),
-    ).toHaveAttribute("href", "/animals?pick=cook");
-  });
-
-  it("keeps the typed method through Change cut", async () => {
-    stubApi();
-    const confirm = vi.spyOn(window, "confirm");
-    const router = renderAt(`/cooks/new?cut=${CUT.id}`);
-    await userEvent.type(
-      await screen.findByRole("combobox", { name: "Method" }),
-      "Smoker",
-    );
-    await userEvent.click(screen.getByRole("link", { name: "Change cut" }));
-    expect(confirm).not.toHaveBeenCalled();
-    await vi.waitFor(() =>
-      expect(router.state.location.pathname).toBe("/animals"),
-    );
-    await act(() => router.navigate(`/cooks/new?cut=${OTHER_CUT.id}`));
-    expect(await screen.findByText("Short plate")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Method" })).toHaveValue(
-      "Smoker",
-    );
+    expect(requests(fetchMock, "PATCH")).toHaveLength(0);
   });
 
   it("cancelling the pick keeps the cut picked before", async () => {
@@ -387,7 +262,7 @@ describe("CookFormPage", () => {
 
   it("test starter list with no cooks", async () => {
     stubApi();
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
     await vi.waitFor(() =>
       expect(suggestions()).toEqual([
@@ -403,7 +278,7 @@ describe("CookFormPage", () => {
 
   it("test the user's spelling replaces the starter entry", async () => {
     stubApi({ methods: ["Smoker"] });
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
     await vi.waitFor(() => expect(suggestions()[0]).toBe("Smoker"));
     expect(suggestions().filter((m) => m.toLowerCase() === "smoker")).toEqual([
@@ -413,34 +288,15 @@ describe("CookFormPage", () => {
 
   it("test a facets failure still offers the starter list", async () => {
     stubApi({ facetsFail: true });
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
     expect(suggestions()).toHaveLength(6);
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
-  it("test a US user enters °F", async () => {
-    const fetchMock = stubApi({ me: meFixture({ units: "us" }) });
-    renderAt(`/cooks/new?cut=${CUT.id}`);
-    await screen.findByText("Brisket");
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Method" }),
-      "Smoker",
-    );
-    const temperature = screen.getByLabelText("Cooking temperature (°F)");
-    expect(temperature).toHaveAttribute("step", "1");
-    await userEvent.type(temperature, "225");
-    await userEvent.type(screen.getByLabelText("Core temperature (°F)"), "200");
-    await userEvent.type(screen.getByLabelText("Hours"), "10");
-    await save();
-    expect(await sentBody(fetchMock, "POST")).toMatchObject({
-      cooking_temperature_c: 107.22,
-    });
-  });
-
   it("test a US core temperature out of range", async () => {
     const fetchMock = stubApi({ me: meFixture({ units: "us" }) });
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
     await userEvent.type(
       screen.getByRole("combobox", { name: "Method" }),
@@ -451,12 +307,12 @@ describe("CookFormPage", () => {
     expect(
       screen.getByText("Enter a value from 32 to 302 °F."),
     ).toBeInTheDocument();
-    expect(requests(fetchMock, "POST")).toHaveLength(0);
+    expect(requests(fetchMock, "PATCH")).toHaveLength(0);
   });
 
   it("test a cooking time out of range", async () => {
     const fetchMock = stubApi();
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
     await userEvent.type(
       screen.getByRole("combobox", { name: "Method" }),
@@ -467,13 +323,13 @@ describe("CookFormPage", () => {
     expect(
       screen.getByText("Enter a time from 1 minute to 336 hours."),
     ).toBeInTheDocument();
-    expect(requests(fetchMock, "POST")).toHaveLength(0);
+    expect(requests(fetchMock, "PATCH")).toHaveLength(0);
   });
 
   it("test a 422 shows the message under its field", async () => {
     stubApi({
-      createStatus: 422,
-      createBody: {
+      patchStatus: 422,
+      patchBody: {
         status: 422,
         title: "Unprocessable Entity",
         errors: [
@@ -485,13 +341,9 @@ describe("CookFormPage", () => {
         ],
       },
     });
-    renderAt(`/cooks/new?cut=${CUT.id}`);
+    renderAt("/cooks/c1/edit");
     await screen.findByText("Brisket");
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Method" }),
-      "Smoker",
-    );
-    await fillParameters();
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "x");
     await save();
     const message = await screen.findByText("Method has control characters");
     expect(
