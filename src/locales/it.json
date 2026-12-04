@@ -100,7 +100,7 @@
     "cutCooks": {
       "title": "Le tue cotture",
       "empty": "Non hai ancora cucinato questo taglio.",
-      "new": "Nuova cottura con questo taglio"
+      "new": "Cucina"
     },
     "wakeLock": {
       "label": "Tieni lo schermo acceso",
@@ -190,6 +190,17 @@
         "kamado": "kamado",
         "slowCooker": "slow cooker"
       }
+    },
+    "row": {
+      "number": "Cottura {{number}}",
+      "sessions": "×{{count}}",
+      "favorite": "Preferita",
+      "cookedAgain": "Cucinata di nuovo",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "confirmDelete_one": "Eliminare la cottura {{number}} e la sua {{count}} sessione?",
+      "confirmDelete_other": "Eliminare la cottura {{number}} e le sue {{count}} sessioni?"
     }
   }
 }

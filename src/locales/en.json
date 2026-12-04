@@ -100,7 +100,7 @@
     "cutCooks": {
       "title": "Your cooks",
       "empty": "You have not cooked this cut yet.",
-      "new": "New cook with this cut"
+      "new": "Cook"
     },
     "wakeLock": {
       "label": "Keep the screen on",
@@ -190,6 +190,17 @@
         "kamado": "kamado",
         "slowCooker": "slow cooker"
       }
+    },
+    "row": {
+      "number": "Cook {{number}}",
+      "sessions": "×{{count}}",
+      "favorite": "Favorite",
+      "cookedAgain": "Cooked again",
+      "edit": "Edit",
+      "delete": "Delete",
+      "error": "Something went wrong. Try again.",
+      "confirmDelete_one": "Delete cook {{number}} and its {{count}} session?",
+      "confirmDelete_other": "Delete cook {{number}} and its {{count}} sessions?"
     }
   }
 }
