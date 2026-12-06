@@ -2,7 +2,7 @@ import type { RouteObject } from "react-router";
 import { CookFormPage } from "./components/CookFormPage";
 import { CookingFormPage } from "./components/CookingFormPage";
 import { CooksHomePage } from "./components/CooksHomePage";
-import { CookPage } from "./components/CookPage";
+import { CookRedirect } from "./components/CookRedirect";
 import { SessionFormPage } from "./components/SessionFormPage";
 import { SessionPage } from "./components/SessionPage";
 
@@ -10,7 +10,7 @@ import { SessionPage } from "./components/SessionPage";
 export const cooksRoutes: RouteObject[] = [
   { index: true, element: <CooksHomePage /> },
   { path: "cooks/new", element: <CookingFormPage /> },
-  { path: "cooks/:cookId", element: <CookPage /> },
+  { path: "cooks/:cookId", element: <CookRedirect /> },
   { path: "cooks/:cookId/edit", element: <CookFormPage /> },
   { path: "cooks/:cookId/sessions/:sessionId", element: <SessionPage /> },
   {

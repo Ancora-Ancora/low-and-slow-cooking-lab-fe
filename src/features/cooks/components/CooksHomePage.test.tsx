@@ -25,11 +25,15 @@ const facets = {
   methods: ["Smoker", "Oven"],
 };
 
-function stubApi(cooks: Cook[], cookFacets = facets) {
+function stubApi(
+  cooks: Cook[],
+  me = meFixture({ language: "it" }),
+  cookFacets = facets,
+) {
   const fetchMock = vi.fn((request: Request) => {
     const url = new URL(request.url);
     if (url.pathname === "/api/me") {
-      return Promise.resolve(Response.json(meFixture({ language: "it" })));
+      return Promise.resolve(Response.json(me));
     }
     if (url.pathname === "/api/cooks/facets") {
       return Promise.resolve(Response.json(cookFacets));
@@ -71,7 +75,7 @@ describe("CooksHomePage", () => {
     stubApi([cookFixture({ rating: 4 })]);
     renderAt();
     const card = await screen.findByRole("link", { name: /Punta di petto/ });
-    expect(card).toHaveAttribute("href", "/cooks/c1");
+    expect(card).toHaveAttribute("href", "/cuts/beef-italian-7?cook=1");
     expect(card).toHaveTextContent("Manzo");
     expect(card).toHaveTextContent("Smoked");
     expect(card).toHaveTextContent("15 nov 2026");
@@ -89,13 +93,62 @@ describe("CooksHomePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens the cook page from a card", async () => {
-    stubApi([cookFixture()]);
+  it("opens a cook from the home", async () => {
+    stubApi([cookFixture({ number: 2 })]);
     const router = renderAt();
     await userEvent.click(
       await screen.findByRole("link", { name: /Punta di petto/ }),
     );
-    expect(router.state.location.pathname).toBe("/cooks/c1");
+    expect(router.state.location.pathname).toBe("/cuts/beef-italian-7");
+    expect(router.state.location.search).toBe("?cook=2");
+  });
+
+  describe("card of a cook", () => {
+    const full = {
+      number: 2,
+      cooking_temperature_c: 110,
+      core_temperature_c: 93,
+      cooking_time_min: 720,
+      method: "Smoker",
+      rating: 4.5,
+      session_count: 2,
+    };
+
+    it("without a name shows its cut and number, parameters and sessions", async () => {
+      stubApi([cookFixture(full)]);
+      renderAt();
+      const card = await screen.findByRole("link", {
+        name: /Punta di petto · cook 2/,
+      });
+      expect(card.querySelector("strong")).toHaveTextContent(
+        "Punta di petto · cook 2",
+      );
+      expect(card).toHaveTextContent("Manzo");
+      expect(card).toHaveTextContent("110 °C · cuore 93 °C · 12 h");
+      expect(card).toHaveTextContent("Smoker");
+      expect(card).toHaveTextContent("×2");
+      expect(
+        card.querySelector('[role="img"][aria-label]'),
+      ).toHaveAccessibleName("Valutazione: 5 su 5");
+    });
+
+    it("shows the temperatures in Fahrenheit for a user in US units", async () => {
+      stubApi([cookFixture(full)], meFixture({ language: "it", units: "us" }));
+      renderAt();
+      const card = await screen.findByRole("link", { name: /cook 2/ });
+      expect(card).toHaveTextContent("230 °F");
+      expect(card).not.toHaveTextContent("110 °C");
+    });
+
+    it("of a migrated cook without a core temperature has no hole in it", async () => {
+      stubApi([
+        cookFixture({ ...full, core_temperature_c: null, rating: null }),
+      ]);
+      renderAt();
+      const card = await screen.findByRole("link", { name: /cook 2/ });
+      expect(card).toHaveTextContent("110 °C · 12 h");
+      expect(card).not.toHaveTextContent(/null|cuore|undefined|NaN/);
+    });
   });
 
   it("invites the first cook when there are none", async () => {
@@ -463,7 +516,7 @@ describe("CooksHomePage", () => {
       await settle(10);
       expect(lastList(fetchMock).get("q")).toBe("brisket");
       expect(lastList(fetchMock).get("order")).toBe("custom");
-      expect(screen.getByText("Punta di petto")).toBeVisible();
+      expect(screen.getByText("Punta di petto · cook 1")).toBeVisible();
     });
 
     it("omits q when the text is blank", async () => {
@@ -559,7 +612,7 @@ describe("CooksHomePage", () => {
       await settle(400);
       fireEvent.click(screen.getByRole("link", { name: /Punta di petto/ }));
       await settle(10);
-      expect(router.state.location.pathname).toBe("/cooks/c1");
+      expect(router.state.location.pathname).toBe("/cuts/beef-italian-7");
       await act(() => router.navigate(-1));
       await settle(400);
       expect(screen.getByRole("searchbox", { name: "Cerca" })).toHaveValue(

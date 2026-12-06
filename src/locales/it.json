@@ -134,20 +134,6 @@
         "cancel": "Spostamento di {{name}} annullato."
       }
     },
-    "page": {
-      "favorite": "Preferito",
-      "edit": "Modifica",
-      "delete": "Elimina",
-      "confirmDelete": "Eliminare questa cottura?",
-      "error": "Qualcosa è andato storto. Riprova.",
-      "cookedAgain": "Cucinato di nuovo"
-    },
-    "again": {
-      "title": "Cucinato di nuovo",
-      "day": "Giorno",
-      "confirm": "Conferma",
-      "cancel": "Annulla"
-    },
     "field": {
       "cut": "Taglio",
       "animal": "Animale",
@@ -201,6 +187,9 @@
         "kamado": "kamado",
         "slowCooker": "slow cooker"
       }
+    },
+    "card": {
+      "unnamed": "{{cut}} · cook {{number}}"
     },
     "row": {
       "number": "Cottura {{number}}",

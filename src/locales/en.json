@@ -134,20 +134,6 @@
         "cancel": "Moving {{name}} cancelled."
       }
     },
-    "page": {
-      "favorite": "Favorite",
-      "edit": "Edit",
-      "delete": "Delete",
-      "confirmDelete": "Delete this cook?",
-      "error": "Something went wrong. Try again.",
-      "cookedAgain": "Cooked again"
-    },
-    "again": {
-      "title": "Cooked again",
-      "day": "Day",
-      "confirm": "Confirm",
-      "cancel": "Cancel"
-    },
     "field": {
       "cut": "Cut",
       "animal": "Animal",
@@ -201,6 +187,9 @@
         "kamado": "kamado",
         "slowCooker": "slow cooker"
       }
+    },
+    "card": {
+      "unnamed": "{{cut}} · cook {{number}}"
     },
     "row": {
       "number": "Cook {{number}}",
