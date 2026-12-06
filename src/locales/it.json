@@ -230,6 +230,20 @@
         "coreC": "la temperatura al cuore",
         "minutes": "il tempo"
       }
+    },
+    "session": {
+      "path": "Percorso",
+      "separator": "›",
+      "cook": "Cottura",
+      "none": "–",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "confirmDelete": "Eliminare questa sessione?",
+      "confirmDeleteOnly": "Questa è l'unica sessione della cottura {{number}}: eliminandola si elimina anche la cottura {{number}}.",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "cookValue": "{{number}}: {{method}}, {{params}}",
+      "cookValueBare": "{{number}}: {{method}}",
+      "titleEdit": "Modifica sessione"
     }
   }
 }

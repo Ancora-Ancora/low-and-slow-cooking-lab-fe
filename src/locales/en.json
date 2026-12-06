@@ -230,6 +230,20 @@
         "coreC": "the core temperature",
         "minutes": "the time"
       }
+    },
+    "session": {
+      "path": "Path",
+      "separator": "›",
+      "cook": "Cook",
+      "none": "–",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this session?",
+      "confirmDeleteOnly": "This is the only session of cook {{number}}: deleting it deletes cook {{number}} too.",
+      "error": "Something went wrong. Try again.",
+      "cookValue": "{{number}}: {{method}}, {{params}}",
+      "cookValueBare": "{{number}}: {{method}}",
+      "titleEdit": "Edit session"
     }
   }
 }
