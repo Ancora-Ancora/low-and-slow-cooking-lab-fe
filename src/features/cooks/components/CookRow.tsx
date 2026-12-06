@@ -26,7 +26,9 @@ function Sessions({
   units: Units;
   language: string;
 }) {
-  const { data } = useCook(cookId);
+  // A cook that is gone (its last session deleted, or joined into another)
+  // renders nothing instead of sending its 404 to the error page.
+  const { data } = useCook(cookId, { missingOk: true });
   if (!data) return null;
   return (
     <ul className={styles.sessions}>

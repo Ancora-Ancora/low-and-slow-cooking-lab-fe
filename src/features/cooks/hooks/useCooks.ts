@@ -4,6 +4,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
@@ -50,11 +51,18 @@ export function useCooks(params: CookListParams): UseQueryResult<Cook[]> {
   });
 }
 
-export function useCook(id: string): UseQueryResult<CookDetail> {
+export function useCook(
+  id: string,
+  options: { missingOk?: boolean } = {},
+): UseQueryResult<CookDetail> {
   return useQuery({
     queryKey: [...COOKS_QUERY_KEY, "cook", id],
     queryFn: () => getCook(id),
-    throwOnError: throwUnlessSignedOut,
+    // `missingOk`: a cook that is gone (404) is data to render nothing for,
+    // not a page-level error; every other error still reaches RouteError.
+    throwOnError: (error) =>
+      throwUnlessSignedOut(error) &&
+      !(options.missingOk && error instanceof ApiError && error.status === 404),
   });
 }
 
@@ -84,19 +92,52 @@ export function useRecordCooking() {
   });
 }
 
+function isCookQuery(key: readonly unknown[], id: string): boolean {
+  return key[1] === "cook" && key[2] === id;
+}
+
+/**
+ * Drops a removed cook from every cached list, active or not: invalidating
+ * refetches only the active ones, and an inactive list (the cut page while
+ * another page shows) would still hold the cook when the user returns.
+ */
+function dropFromLists(queryClient: QueryClient, id: string) {
+  queryClient.setQueriesData<Cook[]>(
+    { queryKey: [...COOKS_QUERY_KEY, "list"] },
+    (list) => list?.filter((cook) => cook.id !== id),
+  );
+}
+
+// A join answers with the other cook: this one is gone. Its own queries are
+// dropped only once the edit page has unmounted, so that page never refetches
+// its own 404; the lists lose it at once.
 export function useUpdateCook(id: string) {
   const queryClient = useQueryClient();
+  const joined = useRef(false);
+  const latest = useRef({ id, queryClient });
+  useEffect(() => {
+    latest.current = { id, queryClient };
+  });
+  useEffect(
+    () => () => {
+      if (!joined.current) return;
+      const { id: removed, queryClient: client } = latest.current;
+      client.removeQueries({ queryKey: [...COOKS_QUERY_KEY, "cook", removed] });
+    },
+    [],
+  );
   return useMutation({
     mutationFn: (body: CookUpdate) => updateCook(id, body),
     onSuccess: (saved) => {
-      // A join answers with the other cook: this one is gone, and a refetch of
-      // it from the page being left would get its 404.
       if (saved.id !== id) {
-        queryClient.removeQueries({
-          queryKey: [...COOKS_QUERY_KEY, "cook", id],
-        });
+        joined.current = true;
+        dropFromLists(queryClient, id);
       }
-      return queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY });
+      return queryClient.invalidateQueries({
+        queryKey: COOKS_QUERY_KEY,
+        // The joined cook's page is still mounted: it must not refetch a 404.
+        predicate: (query) => !isCookQuery(query.queryKey, id),
+      });
     },
   });
 }
@@ -156,8 +197,12 @@ export function useDeleteSession(
         queryClient.removeQueries({
           queryKey: [...COOKS_QUERY_KEY, "cook", cookId],
         });
+        dropFromLists(queryClient, cookId);
       }
-      await queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY });
+      await queryClient.invalidateQueries({
+        queryKey: COOKS_QUERY_KEY,
+        refetchType: "all",
+      });
       leave(result);
     },
   });

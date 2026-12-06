@@ -335,6 +335,63 @@ describe("CutCooks", () => {
     expect(toggle).toHaveTextContent("68 °C · 36 h");
     expect(toggle).not.toHaveTextContent("core");
   });
+
+  it("deleting the only session of the latest cook returns to the cut page, without an error page", async () => {
+    // A stateful server: the cook goes with its last session.
+    let cooks = [
+      cookFixture({
+        id: "c1",
+        number: 1,
+        session_count: 1,
+        last_cooked: "2026-11-15",
+      }),
+    ];
+    const session = sessionFixture({ id: "s1" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: Request) => {
+        const { pathname } = new URL(request.url);
+        if (pathname === "/api/me") {
+          return Promise.resolve(Response.json(meFixture()));
+        }
+        if (pathname === "/api/cooks") {
+          return Promise.resolve(Response.json(cooks));
+        }
+        if (pathname === "/api/catalog/cuts/beef-italian-7") {
+          return Promise.resolve(Response.json(cookFixture().cut));
+        }
+        if (pathname === "/api/cooks/c1/sessions/s1") {
+          cooks = [];
+          return Promise.resolve(Response.json({ cook_deleted: true }));
+        }
+        if (pathname === "/api/cooks/c1") {
+          return Promise.resolve(
+            cooks.length > 0
+              ? Response.json({ ...cooks[0], sessions: [session] })
+              : Response.json({ title: "Not Found" }, { status: 404 }),
+          );
+        }
+        return new Promise<Response>(() => {});
+      }),
+    );
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    const router = renderAt("/cuts/beef-italian-7");
+    await userEvent.click(await screen.findByRole("link", { name: /Nov/ }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/cuts/beef-italian-7"),
+    );
+    expect(
+      await screen.findByText("You have not cooked this cut yet."),
+    ).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/not found/i)).toBeNull();
+  });
 });
 
 describe("CutCooks wake lock", () => {
