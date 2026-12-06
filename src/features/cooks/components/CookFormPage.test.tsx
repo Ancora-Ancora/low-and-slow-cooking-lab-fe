@@ -506,6 +506,17 @@ describe("CookFormPage", () => {
       expect(router.state.location.pathname).toBe(`/cuts/${CUT.id}`),
     );
     expect(router.state.location.search).toBe("?cook=2");
+    // The joined cook is gone: nothing asks for its page again (it would 404).
+    const calls = fetchMock.mock.calls.map(([request]) => request);
+    const patched = calls.findIndex((request) => request.method === "PATCH");
+    const refetched = calls
+      .slice(patched + 1)
+      .filter(
+        (request) =>
+          request.method === "GET" &&
+          new URL(request.url).pathname === "/api/cooks/c1",
+      );
+    expect(refetched).toEqual([]);
   });
 
   it("Plain edit", async () => {

@@ -88,8 +88,16 @@ export function useUpdateCook(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CookUpdate) => updateCook(id, body),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY }),
+    onSuccess: (saved) => {
+      // A join answers with the other cook: this one is gone, and a refetch of
+      // it from the page being left would get its 404.
+      if (saved.id !== id) {
+        queryClient.removeQueries({
+          queryKey: [...COOKS_QUERY_KEY, "cook", id],
+        });
+      }
+      return queryClient.invalidateQueries({ queryKey: COOKS_QUERY_KEY });
+    },
   });
 }
 
