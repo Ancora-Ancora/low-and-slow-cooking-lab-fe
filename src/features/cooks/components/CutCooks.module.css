@@ -9,6 +9,13 @@
   margin: 0;
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -22,7 +29,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-start;
   min-height: var(--touch-target);
   padding: 0 1rem;
   border-radius: 0.5rem;

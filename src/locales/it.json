@@ -100,7 +100,7 @@
     "cutCooks": {
       "title": "Le tue cotture",
       "empty": "Non hai ancora cucinato questo taglio.",
-      "new": "Nuova cottura con questo taglio"
+      "new": "Cucina"
     },
     "wakeLock": {
       "label": "Tieni lo schermo acceso",
@@ -134,30 +134,14 @@
         "cancel": "Spostamento di {{name}} annullato."
       }
     },
-    "page": {
-      "favorite": "Preferito",
-      "edit": "Modifica",
-      "delete": "Elimina",
-      "confirmDelete": "Eliminare questa cottura?",
-      "error": "Qualcosa è andato storto. Riprova.",
-      "cookedAgain": "Cucinato di nuovo"
-    },
-    "again": {
-      "title": "Cucinato di nuovo",
-      "day": "Giorno",
-      "confirm": "Conferma",
-      "cancel": "Annulla"
-    },
     "field": {
       "cut": "Taglio",
-      "animal": "Animale",
       "method": "Metodo",
       "cookingTemperature": "Temperatura di cottura",
       "coreTemperature": "Temperatura al cuore",
       "weight": "Peso",
       "time": "Tempo di cottura",
       "rating": "Valutazione",
-      "lastCooked": "Ultima cottura",
       "notes": "Note"
     },
     "rating": {
@@ -171,6 +155,7 @@
       "hours": "Ore",
       "minutes": "Minuti",
       "save": "Salva",
+      "cancel": "Annulla",
       "changeCut": "Cambia taglio",
       "chooseCut": "Scegli un taglio",
       "noCut": "Prima scegli il taglio che hai cotto.",
@@ -179,7 +164,18 @@
       "timeRange": "Inserisci un tempo da 1 minuto a 336 ore.",
       "error": "Qualcosa è andato storto. Riprova.",
       "noRating": "Nessuna valutazione",
-      "dayInvalid": "Inserisci un giorno non successivo a oggi."
+      "dayInvalid": "Inserisci un giorno non successivo a oggi.",
+      "cookingShort": "Cottura",
+      "coreShort": "Cuore",
+      "timeShort": "Tempo",
+      "required": "{{label}} è obbligatoria.",
+      "addSession": "Aggiungi una sessione alla cottura {{number}}",
+      "createCook": "Crea la cottura {{number}}",
+      "join": "Unisci alla cottura {{number}}",
+      "day": "Giorno",
+      "sessionGroup": "Questa volta",
+      "hoursUnit": "h",
+      "minutesUnit": "min"
     },
     "methods": {
       "starter": {
@@ -190,6 +186,52 @@
         "kamado": "kamado",
         "slowCooker": "slow cooker"
       }
+    },
+    "card": {
+      "unnamed": "{{cut}} · cottura {{number}}"
+    },
+    "row": {
+      "number": "Cottura {{number}}",
+      "sessions": "×{{count}}",
+      "favorite": "Preferita",
+      "cookedAgain": "Cucinata di nuovo",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "confirmDelete_one": "Eliminare la cottura {{number}} e la sua {{count}} sessione?",
+      "confirmDelete_other": "Eliminare la cottura {{number}} e le sue {{count}} sessioni?",
+      "core": "cuore"
+    },
+    "outcome": {
+      "incomplete": "Inserisci il metodo e i tre parametri.",
+      "session": "Aggiunge una sessione alla cottura {{number}}",
+      "sessionDetail": "{{cut}} · {{method}} · {{params}}: sessione {{count}}.",
+      "cook": "Crea la cottura {{number}}",
+      "joins": "Si unisce alla cottura {{number}}",
+      "joinsDetail": "La cottura {{number}} ha gli stessi parametri: le sue sessioni e quelle di questa cottura diventano una sola.",
+      "differs": "Differisce dalla cottura {{number}} per {{changes}}.",
+      "change": "{{what}} ({{now}} invece di {{was}})",
+      "none": "nessuno",
+      "what": {
+        "method": "il metodo",
+        "cookingC": "la temperatura di cottura",
+        "coreC": "la temperatura al cuore",
+        "minutes": "il tempo"
+      }
+    },
+    "session": {
+      "path": "Percorso",
+      "separator": "›",
+      "cook": "Cottura",
+      "none": "–",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "confirmDelete": "Eliminare questa sessione?",
+      "confirmDeleteOnly": "Questa è l'unica sessione della cottura {{number}}: eliminandola si elimina anche la cottura {{number}}.",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "cookValue": "{{number}}: {{method}}, {{params}}",
+      "cookValueBare": "{{number}}: {{method}}",
+      "titleEdit": "Modifica sessione"
     }
   }
 }

@@ -16,8 +16,8 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "e2e:harden-cooks": "node scripts/e2e/harden-cooks.mjs",
-    "e2e:responsive-layout": "node scripts/e2e/responsive-layout.mjs"
+    "e2e:responsive-layout": "node scripts/e2e/responsive-layout.mjs",
+    "e2e:cooking-sessions": "node scripts/e2e/cooking-sessions.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

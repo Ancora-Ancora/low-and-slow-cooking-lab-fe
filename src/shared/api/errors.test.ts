@@ -27,6 +27,30 @@ describe("toApiError", () => {
     expect(error.message).toBe("Not Found");
   });
 
+  it("reads the same cook of a 409 from same_cook_id and same_cook_number", () => {
+    const error = toApiError(new Response(null, { status: 409 }), {
+      type: "about:blank",
+      title: "Conflict",
+      status: 409,
+      same_cook_id: "c9",
+      same_cook_number: 4,
+    });
+
+    expect(error.sameCook).toEqual({ id: "c9", number: 4 });
+  });
+
+  it("has no sameCook when the body names none", () => {
+    const error = toApiError(new Response(null, { status: 409 }), {
+      type: "about:blank",
+      title: "Conflict",
+      status: 409,
+      same_cook_id: null,
+      same_cook_number: null,
+    });
+
+    expect(error.sameCook).toBeUndefined();
+  });
+
   it("leaves detail and errors undefined when the body sends them as null", () => {
     const error = toApiError(new Response(null, { status: 409 }), {
       type: "about:blank",

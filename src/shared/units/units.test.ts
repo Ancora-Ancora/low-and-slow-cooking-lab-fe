@@ -53,6 +53,18 @@ describe("units", () => {
     );
   });
 
+  it("test formatMeasure can show more decimals", () => {
+    expect(formatMeasure("cooking_temperature_c", 68.04, "metric", "en")).toBe(
+      "68 °C",
+    );
+    expect(
+      formatMeasure("cooking_temperature_c", 68.04, "metric", "en", 1),
+    ).toBe("68.04 °C");
+    expect(formatMeasure("cooking_temperature_c", 68, "us", "en", 1)).toBe(
+      "154.4 °F",
+    );
+  });
+
   it("test formatDuration", () => {
     expect(formatDuration(750)).toBe("12 h 30 min");
     expect(formatDuration(45)).toBe("45 min");

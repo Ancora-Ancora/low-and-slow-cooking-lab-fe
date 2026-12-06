@@ -100,7 +100,7 @@
     "cutCooks": {
       "title": "Your cooks",
       "empty": "You have not cooked this cut yet.",
-      "new": "New cook with this cut"
+      "new": "Cook"
     },
     "wakeLock": {
       "label": "Keep the screen on",
@@ -134,30 +134,14 @@
         "cancel": "Moving {{name}} cancelled."
       }
     },
-    "page": {
-      "favorite": "Favorite",
-      "edit": "Edit",
-      "delete": "Delete",
-      "confirmDelete": "Delete this cook?",
-      "error": "Something went wrong. Try again.",
-      "cookedAgain": "Cooked again"
-    },
-    "again": {
-      "title": "Cooked again",
-      "day": "Day",
-      "confirm": "Confirm",
-      "cancel": "Cancel"
-    },
     "field": {
       "cut": "Cut",
-      "animal": "Animal",
       "method": "Method",
       "cookingTemperature": "Cooking temperature",
       "coreTemperature": "Core temperature",
       "weight": "Weight",
       "time": "Cooking time",
       "rating": "Rating",
-      "lastCooked": "Last cooked",
       "notes": "Notes"
     },
     "rating": {
@@ -171,6 +155,7 @@
       "hours": "Hours",
       "minutes": "Minutes",
       "save": "Save",
+      "cancel": "Cancel",
       "changeCut": "Change cut",
       "chooseCut": "Choose a cut",
       "noCut": "Choose the cut you cooked first.",
@@ -179,7 +164,18 @@
       "timeRange": "Enter a time from 1 minute to 336 hours.",
       "error": "Something went wrong. Try again.",
       "noRating": "No rating",
-      "dayInvalid": "Enter a day no later than today."
+      "dayInvalid": "Enter a day no later than today.",
+      "cookingShort": "Cooking",
+      "coreShort": "Core",
+      "timeShort": "Time",
+      "required": "{{label}} is required.",
+      "addSession": "Add session to cook {{number}}",
+      "createCook": "Create cook {{number}}",
+      "join": "Join cook {{number}}",
+      "day": "Day",
+      "sessionGroup": "This time",
+      "hoursUnit": "h",
+      "minutesUnit": "min"
     },
     "methods": {
       "starter": {
@@ -190,6 +186,52 @@
         "kamado": "kamado",
         "slowCooker": "slow cooker"
       }
+    },
+    "card": {
+      "unnamed": "{{cut}} · cook {{number}}"
+    },
+    "row": {
+      "number": "Cook {{number}}",
+      "sessions": "×{{count}}",
+      "favorite": "Favorite",
+      "cookedAgain": "Cooked again",
+      "edit": "Edit",
+      "delete": "Delete",
+      "error": "Something went wrong. Try again.",
+      "confirmDelete_one": "Delete cook {{number}} and its {{count}} session?",
+      "confirmDelete_other": "Delete cook {{number}} and its {{count}} sessions?",
+      "core": "core"
+    },
+    "outcome": {
+      "incomplete": "Fill in the method and the three parameters.",
+      "session": "Adds a session to cook {{number}}",
+      "sessionDetail": "{{cut}} · {{method}} · {{params}}: session {{count}}.",
+      "cook": "Creates cook {{number}}",
+      "joins": "Joins cook {{number}}",
+      "joinsDetail": "Cook {{number}} has the same parameters: its sessions and this cook's become one.",
+      "differs": "Differs from cook {{number}} in {{changes}}.",
+      "change": "{{what}} ({{now}} instead of {{was}})",
+      "none": "none",
+      "what": {
+        "method": "the method",
+        "cookingC": "the cooking temperature",
+        "coreC": "the core temperature",
+        "minutes": "the time"
+      }
+    },
+    "session": {
+      "path": "Path",
+      "separator": "›",
+      "cook": "Cook",
+      "none": "–",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this session?",
+      "confirmDeleteOnly": "This is the only session of cook {{number}}: deleting it deletes cook {{number}} too.",
+      "error": "Something went wrong. Try again.",
+      "cookValue": "{{number}}: {{method}}, {{params}}",
+      "cookValueBare": "{{number}}: {{method}}",
+      "titleEdit": "Edit session"
     }
   }
 }

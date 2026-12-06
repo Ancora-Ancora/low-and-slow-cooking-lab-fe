@@ -99,15 +99,21 @@ export function inputStep(field: MeasureField, units: Units): string {
   return places === 0 ? "1" : `0.${"0".repeat(places - 1)}1`;
 }
 
+/**
+ * A stored value with its unit, as displayed. `extraDecimals` adds places
+ * beyond the display precision, to tell two close values apart.
+ */
 export function formatMeasure(
   field: MeasureField,
   stored: number,
   units: Units,
   locale: string,
+  extraDecimals = 0,
 ): string {
+  const places = decimals(field, units, "shown") + extraDecimals;
   const number = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: decimals(field, units, "shown"),
-  }).format(toShown(field, stored, units));
+    maximumFractionDigits: places,
+  }).format(round(convert(field, stored, units), places));
   return `${number} ${unitSymbol(field, units)}`;
 }
 

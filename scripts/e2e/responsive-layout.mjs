@@ -92,7 +92,7 @@ async function run() {
       name: /^(My cooks|Browse cuts)$/,
     });
   const menuToggle = () => page.getByRole("button", { name: "Menu" });
-  const cards = () => page.locator("main li:has(a[href^='/cooks/'])");
+  const cards = () => page.locator("main li:has(a[href^='/cuts/'])");
   const cardTops = async () => {
     const out = [];
     for (const card of await cards().all()) out.push((await box(card)).y);
@@ -205,6 +205,7 @@ async function run() {
 
   let displayName = "";
   let cookId = "";
+  let sessionId = "";
   let beefId = "";
 
   await check("sign in and seed six cooks over three animals", async () => {
@@ -218,36 +219,43 @@ async function run() {
       const json = async (url) => (await fetch(url)).json();
       const me = await json("/api/me");
       const animals = await json("/api/catalog/animals");
-      const cookIds = [];
+      const recorded = [];
       const chosen = animals.slice(0, 3);
       for (const animal of chosen) {
         const chart = await json(`/api/catalog/charts/${animal.charts[0].id}`);
         for (const cut of chart.cuts.slice(0, 2)) {
-          const res = await fetch("/api/cooks", {
+          // Distinct parameters per cooking, or they collapse into one cook's sessions.
+          const res = await fetch("/api/cooks/cookings", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               cut_id: cut.id,
               method: "Smoker",
-              last_cooked: "2026-11-20",
+              cooking_temperature_c: 100 + recorded.length,
+              core_temperature_c: 90,
+              cooking_time_min: 300,
+              day: "2026-11-20",
             }),
           });
-          if (!res.ok) throw new Error(`seed cook: ${res.status}`);
-          cookIds.push((await res.json()).id);
+          if (!res.ok) throw new Error(`seed cooking: ${res.status}`);
+          const body = await res.json();
+          recorded.push({ cook: body.cook.id, session: body.session.id });
         }
       }
       const beef = animals.find((a) => a.names.en === "Beef");
       return {
         name: me.display_name,
-        cookId: cookIds[0],
+        cookId: recorded[0]?.cook,
+        sessionId: recorded[0]?.session,
         beef: beef?.id ?? "",
-        count: cookIds.length,
+        count: recorded.length,
       };
     });
     if (seeded.count !== 6) throw new Error(`seeded ${seeded.count} cooks`);
     if (!seeded.beef) throw new Error("no Beef animal in the catalog");
     displayName = seeded.name;
     cookId = seeded.cookId;
+    sessionId = seeded.sessionId;
     beefId = seeded.beef;
   });
 
@@ -298,9 +306,9 @@ async function run() {
   });
 
   await check(
-    "1280: a cook page is at most 30rem under a wider header",
+    "1280: a session page is at most 30rem under a wider header",
     async () => {
-      await page.goto(`${base}/cooks/${cookId}`);
+      await page.goto(`${base}/cooks/${cookId}/sessions/${sessionId}`);
       await page.locator("main > *").first().waitFor();
       const frame = await checkFrame(1280, 75 * REM);
       await checkContent(frame, 30 * REM, true);

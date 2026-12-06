@@ -14,3 +14,13 @@ export function methodSuggestions(
   const taken = new Set(userMethods.map(methodKey));
   return [...userMethods, ...starter.filter((m) => !taken.has(methodKey(m)))];
 }
+
+/** The translation keys of the starter methods, under `cooks.methods.starter`. */
+export const STARTER_METHODS = [
+  "sousVide",
+  "smoker",
+  "oven",
+  "barbecue",
+  "kamado",
+  "slowCooker",
+] as const;

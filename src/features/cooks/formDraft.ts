@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Units } from "../../shared/units/units";
 
 /** The cook form's inputs, as the strings they hold. */
@@ -22,6 +23,8 @@ export type FormDraft = {
   rating: number | null;
   cutId: string;
   units: Units;
+  /** The cook the cooking form started from, so its changed marks survive. */
+  from?: string;
 };
 
 /** The draft of the new-cook form, or of one cook's edit form. */
@@ -61,4 +64,10 @@ export function dropDraft(key: string): void {
   } catch {
     // Nothing to forget.
   }
+}
+
+/** The draft kept for this form, unless it is in other units than today's. */
+export function useDraft(cookId: string | undefined, units: Units) {
+  const [draft] = useState(() => readDraft(draftKey(cookId)));
+  return draft?.units === units ? draft : null;
 }

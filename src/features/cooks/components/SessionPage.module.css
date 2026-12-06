@@ -1,8 +1,35 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.page h2 {
+  margin: 0;
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-link);
+}
+
 .facts {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.25rem 1rem;
-  margin: 0 0 1rem;
+  margin: 0;
 }
 
 .facts dt,
@@ -28,7 +55,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin: 0 0 1rem;
 }
 
 .action {
@@ -43,22 +69,5 @@
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
-}
-
-.action[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-
-.wakeLock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.wakeLock button[aria-checked="true"] {
-  font-weight: bold;
+  text-decoration: none;
 }

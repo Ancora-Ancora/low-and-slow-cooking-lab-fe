@@ -32,8 +32,7 @@
   resize: vertical;
 }
 
-.input[aria-invalid="true"],
-.time[aria-invalid="true"] .input {
+.input[aria-invalid="true"] {
   border-color: var(--color-accent);
 }
 
@@ -53,34 +52,6 @@
   color: var(--color-link);
 }
 
-.time {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.timeInputs {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.timePart {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.timePart .input {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.error {
-  margin: 0;
-  color: var(--color-text);
-}
-
 .button {
   min-width: var(--touch-target);
   min-height: var(--touch-target);
@@ -96,4 +67,24 @@
 .button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cancel {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
 }

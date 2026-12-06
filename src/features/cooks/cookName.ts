@@ -1,7 +1,15 @@
+import i18n from "i18next";
 import { localName } from "../../shared/catalog/localName";
 import type { Cook } from "./api";
 
-/** The cook's own name, or its cut's name in the interface language. */
+/** The cook's own name, else "<cut> · cook N" in the interface language. */
 export function cookName(cook: Cook, language: string): string {
-  return cook.name ?? localName(cook.cut.names, language);
+  return (
+    cook.name ??
+    i18n.t("cooks.card.unnamed", {
+      lng: language,
+      cut: localName(cook.cut.names, language),
+      number: cook.number,
+    })
+  );
 }
