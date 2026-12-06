@@ -636,7 +636,9 @@ describe("CookFormPage", () => {
     await vi.waitFor(() =>
       expect(requests(fetchMock, "PATCH")).toHaveLength(2),
     );
-    const second = await requests(fetchMock, "PATCH")[1].clone().json();
+    const second: unknown = await requests(fetchMock, "PATCH")[1]
+      .clone()
+      .json();
     expect(second).toEqual({ cooking_temperature_c: 68, merge: true });
   });
 });
