@@ -614,4 +614,29 @@ describe("CookFormPage", () => {
     ).toBeInTheDocument();
     expect(requests(fetchMock, "PATCH")).toHaveLength(1);
   });
+
+  it("joining after a 409 race sends merge: true", async () => {
+    const fetchMock = stubApi({
+      patchStatus: 409,
+      patchBody: {
+        status: 409,
+        title: "Conflict",
+        same_cook_id: "c2",
+        same_cook_number: 2,
+      },
+    });
+    renderAt("/cooks/c1/edit");
+    const cooking = await screen.findByLabelText("Cooking temperature (°C)");
+    await userEvent.clear(cooking);
+    await userEvent.type(cooking, "68");
+    await save();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Join cook 2" }),
+    );
+    await vi.waitFor(() =>
+      expect(requests(fetchMock, "PATCH")).toHaveLength(2),
+    );
+    const second = await requests(fetchMock, "PATCH")[1].clone().json();
+    expect(second).toEqual({ cooking_temperature_c: 68, merge: true });
+  });
 });
