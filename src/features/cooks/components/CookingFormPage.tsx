@@ -150,6 +150,13 @@ function CookingForm({ cut, cooks, from, draft }: CookingFormProps) {
   } else if (outcome?.kind === "cook") {
     submitLabel = t("cooks.form.createCook", { number: outcome.number });
   }
+  // Cancel goes back to the cut page, with the cook "Cooked again" came from
+  // open when the form still shows that cook's cut.
+  const backTo =
+    from !== null && start?.id === from && start.cut.id === cut.id
+      ? `?cook=${start.number}`
+      : "";
+  const cancelHref = `/cuts/${cut.id}${backTo}`;
 
   function set(key: keyof Values) {
     return (event: { target: { value: string } }) =>
@@ -326,7 +333,7 @@ function CookingForm({ cut, cooks, from, draft }: CookingFormProps) {
           units={units}
         />
         {failed && <p role="alert">{t("cooks.form.error")}</p>}
-        <div>
+        <div className={styles.actions}>
           <button
             type="submit"
             className={styles.button}
@@ -334,6 +341,13 @@ function CookingForm({ cut, cooks, from, draft }: CookingFormProps) {
           >
             {submitLabel}
           </button>
+          <Link
+            to={cancelHref}
+            className={styles.cancel}
+            onClick={() => dropDraft(draftKey())}
+          >
+            {t("cooks.form.cancel")}
+          </Link>
         </div>
       </form>
     </section>

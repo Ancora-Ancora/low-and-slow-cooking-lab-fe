@@ -289,7 +289,7 @@ function CookForm({ cook, cut, cooks, draft }: CookFormProps) {
           race && <JoinBox number={race.number} />
         )}
         {failed && <p role="alert">{t("cooks.form.error")}</p>}
-        <div>
+        <div className={styles.actions}>
           <button
             type="submit"
             className={styles.button}
@@ -299,6 +299,13 @@ function CookForm({ cook, cut, cooks, draft }: CookFormProps) {
               ? t("cooks.form.save")
               : t("cooks.form.join", { number: joins })}
           </button>
+          <Link
+            to={`/cuts/${cook.cut.id}?cook=${cook.number}`}
+            className={styles.cancel}
+            onClick={() => dropDraft(draftKey(cook.id))}
+          >
+            {t("cooks.form.cancel")}
+          </Link>
         </div>
       </form>
     </section>

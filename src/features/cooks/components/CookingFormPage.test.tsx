@@ -232,6 +232,30 @@ describe("CookingFormPage", () => {
     );
   });
 
+  it("Cancel opens the cut page and records nothing", async () => {
+    const fetchMock = stubApi({ cooks: [COOK2] });
+    const router = await openForm(`/cooks/new?cut=${CUT.id}`);
+    await replace(core(), "62");
+    await userEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    await vi.waitFor(() =>
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).toBe(`/cuts/${CUT.id}`),
+    );
+    expect(requests(fetchMock, "POST")).toHaveLength(0);
+  });
+
+  it('"Cooked again" Cancel opens the cut page with that cook open', async () => {
+    stubApi({ cooks: [COOK2] });
+    const router = await openForm(`/cooks/new?cut=${CUT.id}&from=c2`);
+    await userEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    await vi.waitFor(() =>
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).toBe(`/cuts/${CUT.id}?cook=2`),
+    );
+  });
+
   it('"Cook" starts from the latest cook', async () => {
     stubApi();
     await openForm(`/cooks/new?cut=${CUT.id}`);

@@ -164,6 +164,23 @@ describe("CookFormPage", () => {
     expect(requests(fetchMock, "PATCH")).toHaveLength(0);
   });
 
+  it("Cancel opens the cut page with the cook open and saves nothing", async () => {
+    const fetchMock = stubApi();
+    const router = renderAt("/cooks/c1/edit");
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Notes" }),
+      " more",
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    await vi.waitFor(() =>
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).toBe(`/cuts/${CUT.id}?cook=1`),
+    );
+    expect(requests(fetchMock, "PATCH")).toHaveLength(0);
+    expect(readDraft(draftKey("c1"))).toBeNull();
+  });
+
   it("cancelling the pick keeps the cut picked before", async () => {
     stubApi();
     const router = renderAt(`/cooks/c1/edit?cut=${OTHER_CUT.id}`);
