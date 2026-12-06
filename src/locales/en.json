@@ -136,14 +136,12 @@
     },
     "field": {
       "cut": "Cut",
-      "animal": "Animal",
       "method": "Method",
       "cookingTemperature": "Cooking temperature",
       "coreTemperature": "Core temperature",
       "weight": "Weight",
       "time": "Cooking time",
       "rating": "Rating",
-      "lastCooked": "Last cooked",
       "notes": "Notes"
     },
     "rating": {

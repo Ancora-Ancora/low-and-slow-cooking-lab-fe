@@ -118,10 +118,10 @@ describe("CooksHomePage", () => {
       stubApi([cookFixture(full)]);
       renderAt();
       const card = await screen.findByRole("link", {
-        name: /Punta di petto · cook 2/,
+        name: /Punta di petto · cottura 2/,
       });
       expect(card.querySelector("strong")).toHaveTextContent(
-        "Punta di petto · cook 2",
+        "Punta di petto · cottura 2",
       );
       expect(card).toHaveTextContent("Manzo");
       expect(card).toHaveTextContent("110 °C · cuore 93 °C · 12 h");
@@ -135,7 +135,7 @@ describe("CooksHomePage", () => {
     it("shows the temperatures in Fahrenheit for a user in US units", async () => {
       stubApi([cookFixture(full)], meFixture({ language: "it", units: "us" }));
       renderAt();
-      const card = await screen.findByRole("link", { name: /cook 2/ });
+      const card = await screen.findByRole("link", { name: /cottura 2/ });
       expect(card).toHaveTextContent("230 °F");
       expect(card).not.toHaveTextContent("110 °C");
     });
@@ -145,7 +145,7 @@ describe("CooksHomePage", () => {
         cookFixture({ ...full, core_temperature_c: null, rating: null }),
       ]);
       renderAt();
-      const card = await screen.findByRole("link", { name: /cook 2/ });
+      const card = await screen.findByRole("link", { name: /cottura 2/ });
       expect(card).toHaveTextContent("110 °C · 12 h");
       expect(card).not.toHaveTextContent(/null|cuore|undefined|NaN/);
     });
@@ -516,7 +516,7 @@ describe("CooksHomePage", () => {
       await settle(10);
       expect(lastList(fetchMock).get("q")).toBe("brisket");
       expect(lastList(fetchMock).get("order")).toBe("custom");
-      expect(screen.getByText("Punta di petto · cook 1")).toBeVisible();
+      expect(screen.getByText("Punta di petto · cottura 1")).toBeVisible();
     });
 
     it("omits q when the text is blank", async () => {
