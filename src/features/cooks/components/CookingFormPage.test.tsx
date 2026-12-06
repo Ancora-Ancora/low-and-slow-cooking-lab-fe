@@ -90,7 +90,15 @@ function stubApi({
       );
     }
     if (pathname === "/api/cooks" && request.method === "GET") {
-      return Promise.resolve(Response.json(cooks));
+      // Like the server: latest cooked first, a tie keeps the given order.
+      const ordered = [...cooks].sort((a, b) =>
+        a.last_cooked < b.last_cooked
+          ? 1
+          : a.last_cooked > b.last_cooked
+            ? -1
+            : 0,
+      );
+      return Promise.resolve(Response.json(ordered));
     }
     if (pathname === `/api/catalog/cuts/${CUT.id}`) {
       return Promise.resolve(Response.json(CUT));
@@ -232,6 +240,16 @@ describe("CookingFormPage", () => {
     expect(core()).toHaveValue(90);
     expect(hours()).toHaveValue(4);
     expect(minutes()).toHaveValue(30);
+    expect(
+      screen.getByRole("button", { name: "Add session to cook 3" }),
+    ).toBeInTheDocument();
+  });
+
+  it('"Cook" starts from the first cook of the list when last_cooked ties', async () => {
+    // The list is ordered by last_cooked: the cut page opens its first cook.
+    stubApi({ cooks: [COOK3, { ...COOK2, last_cooked: COOK3.last_cooked }] });
+    await openForm(`/cooks/new?cut=${CUT.id}`);
+    expect(method()).toHaveValue("Oven");
     expect(
       screen.getByRole("button", { name: "Add session to cook 3" }),
     ).toBeInTheDocument();

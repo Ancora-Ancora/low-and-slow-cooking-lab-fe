@@ -74,7 +74,10 @@ const ERROR_FIELDS: readonly ErrorField[] = [
   "rating",
 ];
 
-/** The cook the form starts from: the one asked for, else the latest cooked. */
+/**
+ * The cook the form starts from: the one asked for, else the first of the
+ * list (ordered by last_cooked), the cook the cut page opens.
+ */
 function startingCook(
   cooks: Cook[],
   from: string | null,
@@ -84,11 +87,7 @@ function startingCook(
   if (asked) return asked;
   // A draft already holds what the user typed: it starts from no cook.
   if (hasDraft || from !== null) return null;
-  return cooks.reduce<Cook | null>(
-    (latest, cook) =>
-      latest === null || cook.last_cooked >= latest.last_cooked ? cook : latest,
-    null,
-  );
+  return cooks[0] ?? null;
 }
 
 /** The inputs' starting strings: the cook's parameters, the rest empty. */
