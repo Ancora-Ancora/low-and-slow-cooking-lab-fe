@@ -69,4 +69,5 @@
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
+  text-decoration: none;
 }

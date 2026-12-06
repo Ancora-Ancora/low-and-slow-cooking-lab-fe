@@ -29,6 +29,7 @@
     "pwa.test.ts",
     "claude-md.test.ts",
     "breakpoint.test.ts",
+    "button-links.test.ts",
     "ci-workflow.test.ts",
     "source-comments.test.ts"
   ]
