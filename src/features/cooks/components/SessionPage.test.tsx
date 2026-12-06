@@ -98,7 +98,7 @@ describe("SessionPage", () => {
     );
     renderAt("/cooks/c3/sessions/s1");
     const path = await screen.findByRole("navigation", { name: "Path" });
-    expect(path).toHaveTextContent("Brisket › Cook 3 › Jul 2, 2026");
+    expect(path).toHaveTextContent("Brisket › Cook 3 › 2 Jul 2026");
     expect(within(path).getByRole("link", { name: "Cook 3" })).toHaveAttribute(
       "href",
       "/cuts/beef-italian-7?cook=3",

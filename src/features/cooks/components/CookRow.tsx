@@ -11,16 +11,10 @@ import {
   useDeleteCook,
   useUpdateCook,
 } from "../hooks/useCooks";
-import { parseLocalDay } from "../localDay";
 import { paramsLine } from "../paramsLine";
+import { formatSessionDay } from "../sessionDay";
 import { Flame, Flames } from "./Flames";
 import styles from "./CookRow.module.css";
-
-function day(language: string, value: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
-    parseLocalDay(value),
-  );
-}
 
 /** The sessions of an open cook, latest first, each opening its page. */
 function Sessions({
@@ -42,7 +36,7 @@ function Sessions({
             className={styles.session}
             to={`/cooks/${cookId}/sessions/${session.id}`}
           >
-            <span>{day(language, session.day)}</span>
+            <span>{formatSessionDay(session.day, language)}</span>
             <span>
               {session.weight_kg === null
                 ? ""
@@ -146,7 +140,7 @@ export function CookRow({
               </span>
               {cook.rating !== null && <Flames rating={cook.rating} />}
               <time dateTime={cook.last_cooked}>
-                {day(language, cook.last_cooked)}
+                {formatSessionDay(cook.last_cooked, language)}
               </time>
             </span>
           </span>

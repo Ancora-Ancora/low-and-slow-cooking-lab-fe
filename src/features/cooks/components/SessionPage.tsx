@@ -6,8 +6,8 @@ import { localName } from "../../../shared/catalog/localName";
 import { formatMeasure, unitsOf } from "../../../shared/units/units";
 import type { CookDetail, CookingSession } from "../api";
 import { useCook, useDeleteSession } from "../hooks/useCooks";
-import { parseLocalDay } from "../localDay";
 import { paramsLine } from "../paramsLine";
+import { formatSessionDay } from "../sessionDay";
 import { Flames } from "./Flames";
 import styles from "./SessionPage.module.css";
 
@@ -33,9 +33,7 @@ function SessionView({ cook, session }: SessionViewProps) {
       },
     );
   });
-  const day = new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
-    parseLocalDay(session.day),
-  );
+  const day = formatSessionDay(session.day, language);
   const params = paramsLine(cook, units, {
     locale: language,
     core: t("cooks.row.core"),

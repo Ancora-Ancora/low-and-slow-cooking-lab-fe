@@ -201,10 +201,10 @@ describe("CutCooks", () => {
     renderAt("/cuts/beef-italian-7?cook=1");
     const links = await screen.findAllByRole("link", { name: /2026/ });
     expect(links).toHaveLength(3);
-    expect(links[0]).toHaveTextContent("Jul 2, 2026");
+    expect(links[0]).toHaveTextContent("2 Jul 2026");
     expect(links[0]).toHaveTextContent("2.4 kg");
-    expect(links[1]).toHaveTextContent("Mar 10, 2026");
-    expect(links[2]).toHaveTextContent("Jan 5, 2026");
+    expect(links[1]).toHaveTextContent("10 Mar 2026");
+    expect(links[2]).toHaveTextContent("5 Jan 2026");
     expect(links[2]).toHaveTextContent("Bones pulled clean.");
     expect(links[0]).toHaveAttribute("href", "/cooks/c1/sessions/s3");
     expect(links[1]).toHaveAttribute("href", "/cooks/c1/sessions/s2");
